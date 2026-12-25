@@ -1,0 +1,248 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Language Button -->
+    <sys:String x:Key="Str_LangCode">RU</sys:String>
+    <sys:String x:Key="Str_LangTooltip">Сменить язык: Русский / English</sys:String>
+
+    <!-- MainWindow Header & Telemetry -->
+    <sys:String x:Key="Str_Tip_BacklightStudio">Студия подсветки (RGB Studio)</sys:String>
+    <sys:String x:Key="Str_Tip_FanCurve">Кривая скорости вентиляторов</sys:String>
+    <sys:String x:Key="Str_Tip_ThermalMonitor">Тепловыделение и мощность</sys:String>
+    <sys:String x:Key="Str_Section_Telemetry">ТЕЛЕМЕТРИЯ СИСТЕМЫ</sys:String>
+    <sys:String x:Key="Str_Btn_TdpCharts">Графики TDP ↗</sys:String>
+    <sys:String x:Key="Str_Tip_TdpCharts">Подробный мониторинг мощности и температур</sys:String>
+    <sys:String x:Key="Str_Power_Default">⚡ Питание: --</sys:String>
+    <sys:String x:Key="Str_Power_LineAc">AC</sys:String>
+    <sys:String x:Key="Str_Power_LineBattery">Батарея</sys:String>
+    <sys:String x:Key="Str_Power_InfoFmt">⚡ {0} {1}% • Лимит {2}%</sys:String>
+    <sys:String x:Key="Str_Power_Unknown">📊 Мощность: --</sys:String>
+    <sys:String x:Key="Str_Power_LaptopFmt">🔋 Ноутбук: {0:F1} Вт (CPU {1} + GPU {2})</sys:String>
+    <sys:String x:Key="Str_Power_CpuGpuFmt">📊 CPU+GPU: {0:F1} Вт ({1} + {2}){3}</sys:String>
+    <sys:String x:Key="Str_Power_ChargeFmt"> • Заряд +{0:F1} Вт</sys:String>
+    <sys:String x:Key="Str_Power_Tooltip">CPU PKG (Windows RAPL EMI) + dGPU TGP (NVML). При работе от батареи отображается полный расход ноутбука.</sys:String>
+    <sys:String x:Key="Str_NoData">Нет данных</sys:String>
+
+    <!-- MainWindow GPU PowerGear -->
+    <sys:String x:Key="Str_Section_Gpu">РЕЖИМ ВИДЕОКАРТЫ (POWERGEAR)</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Auto">Авто: от сети RTX включена (Optimus), от батареи отключается (Eco)</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Hybrid">NVIDIA Optimus: RTX всегда доступна, спит в простое и включается в играх</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Eco">Отключение питания RTX через ACPI для максимальной автономности</sys:String>
+    <sys:String x:Key="Str_Gpu_DisabledTitle">PowerGear недоступен</sys:String>
+    <sys:String x:Key="Str_Gpu_DisabledDesc">Встроенная графика отключена — управление режимами RTX заблокировано</sys:String>
+    <sys:String x:Key="Str_Gpu_Active">Активна</sys:String>
+    <sys:String x:Key="Str_Gpu_Sleeping">Спит</sys:String>
+    <sys:String x:Key="Str_Gpu_Off">Откл</sys:String>
+    <sys:String x:Key="Str_Gpu_Switching">Переключение...</sys:String>
+    <sys:String x:Key="Str_Gpu_IgpuDisabledBadge">iGPU Откл.</sys:String>
+    <sys:String x:Key="Str_Gpu_AutoOptimusSleep">Auto Optimus (RTX спит)</sys:String>
+    <sys:String x:Key="Str_Gpu_OptimusSleep">Optimus Спящий (D3)</sys:String>
+    <sys:String x:Key="Str_Gpu_Badge_AutoSleep">Auto • Сон</sys:String>
+    <sys:String x:Key="Str_Gpu_Badge_OptimusSleep">Optimus • Сон</sys:String>
+    <sys:String x:Key="Str_Gpu_AutoEcoBattery">Auto Eco от батареи (iGPU)</sys:String>
+    <sys:String x:Key="Str_Gpu_EcoIgpuOnly">Только iGPU (RTX отключена)</sys:String>
+
+    <!-- MainWindow Fan Profiles -->
+    <sys:String x:Key="Str_Section_Fans">РЕЖИМ ВЕНТИЛЯТОРОВ</sys:String>
+    <sys:String x:Key="Str_Btn_Curve">Кривая ↗</sys:String>
+    <sys:String x:Key="Str_Tip_OpenCurve">Настроить кривую скорости вентиляторов</sys:String>
+    <sys:String x:Key="Str_Btn_CurveShort">Кривая</sys:String>
+    <sys:String x:Key="Str_Tip_ManualCurve">Ручная кастомная кривая вентиляторов</sys:String>
+    <sys:String x:Key="Str_Fan_WriteError">Ошибка записи. Состояние EC неизвестно.</sys:String>
+    <sys:String x:Key="Str_Manual_ErrUnknown">Ошибка записи • ступень EC неизвестна</sys:String>
+    <sys:String x:Key="Str_Manual_Unknown">Ступень EC неизвестна</sys:String>
+    <sys:String x:Key="Str_Manual_CurveFmt">Кривая • EC: {0}</sys:String>
+    <sys:String x:Key="Str_Manual_FixedFmt">Фикс {0}% {1} EC: {2}</sys:String>
+    <sys:String x:Key="Str_Manual_GenericFmt">Ручной • EC: {0}</sys:String>
+
+    <!-- MainWindow Battery & Display -->
+    <sys:String x:Key="Str_Section_Battery">ПОРОГ ЗАРЯДА БАТАРЕИ</sys:String>
+    <sys:String x:Key="Str_Battery_80">80% (Реком.)</sys:String>
+    <sys:String x:Key="Str_Section_Display">ЧАСТОТА ЭКРАНА (IPS)</sys:String>
+    <sys:String x:Key="Str_Refresh_60">60 Гц (Батарея)</sys:String>
+    <sys:String x:Key="Str_Refresh_165">165 Гц (Игры)</sys:String>
+    <sys:String x:Key="Str_AutoRefresh">Автопереключение (60 Гц от батареи / 165 Гц от сети)</sys:String>
+
+    <!-- MainWindow Backlight -->
+    <sys:String x:Key="Str_Section_Backlight">ПОДСВЕТКА КЛАВИАТУРЫ</sys:String>
+    <sys:String x:Key="Str_Btn_RgbStudio">Студия RGB ↗</sys:String>
+    <sys:String x:Key="Str_Tip_RgbStudio">Открыть студию подсветки AERO Fusion RGB</sys:String>
+    <sys:String x:Key="Str_DynLight_Short">Windows Dynamic Lighting блокирует подсветку</sys:String>
+    <sys:String x:Key="Str_Btn_Disable">Отключить</sys:String>
+    <sys:String x:Key="Str_Color_White">Белый</sys:String>
+    <sys:String x:Key="Str_Color_Orange">AERO Оранжевый</sys:String>
+    <sys:String x:Key="Str_Color_Blue">Синий</sys:String>
+    <sys:String x:Key="Str_Color_Red">Красный</sys:String>
+    <sys:String x:Key="Str_Color_Green">Зелёный</sys:String>
+    <sys:String x:Key="Str_Color_Purple">Фиолетовый</sys:String>
+    <sys:String x:Key="Str_Color_RainbowWave">🌈 Радужная волна (Rainbow Wave)</sys:String>
+    <sys:String x:Key="Str_Color_RainbowNeon">🌈 Радужный неон (Neon Cycle)</sys:String>
+
+    <!-- MainWindow Energy Saver, Locks, Footer -->
+    <sys:String x:Key="Str_EnergySaver_Title">Энергосбережение Windows</sys:String>
+    <sys:String x:Key="Str_EnergySaver_Desc">Системный режим экономии заряда (AC и батарея)</sys:String>
+    <sys:String x:Key="Str_State_On">Вкл</sys:String>
+    <sys:String x:Key="Str_State_Off">Выкл</sys:String>
+    <sys:String x:Key="Str_WinLock_Title">Блокировка клавиши Win</sys:String>
+    <sys:String x:Key="Str_FnLock_Standard">Режим F1–F12: Стандартные</sys:String>
+    <sys:String x:Key="Str_FnLock_Media">Режим F1–F12: Мультимедиа (Fn Lock)</sys:String>
+    <sys:String x:Key="Str_FnLock_Hint">Переключение: Fn + Esc</sys:String>
+    <sys:String x:Key="Str_Ipc_Connecting">Подключение к службе...</sys:String>
+    <sys:String x:Key="Str_Ipc_Active">Служба активна (IPC)</sys:String>
+    <sys:String x:Key="Str_Ipc_Direct">Прямой доступ к ядру</sys:String>
+    <sys:String x:Key="Str_Ipc_NeedAdmin">Требуются права Администратора для WMI</sys:String>
+    <sys:String x:Key="Str_Btn_Quit">Выход</sys:String>
+
+    <!-- Tray Menu -->
+    <sys:String x:Key="Str_Tray_Open">Открыть AEROCC</sys:String>
+    <sys:String x:Key="Str_Tray_ModeFmt">Режим: {0}</sys:String>
+    <sys:String x:Key="Str_Tray_Refresh60">Экран: 60 Гц</sys:String>
+    <sys:String x:Key="Str_Tray_Refresh165">Экран: 165 Гц</sys:String>
+    <sys:String x:Key="Str_Tray_GpuDisabled">GPU: PowerGear недоступен (iGPU отключена)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuAuto">GPU: Auto (Eco от батареи)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuHybrid">GPU: Hybrid (Optimus)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuEco">GPU: Eco (Только iGPU)</sys:String>
+    <sys:String x:Key="Str_Tray_Language">Язык / Language: Русский → English</sys:String>
+    <sys:String x:Key="Str_Tray_Autostart">Автозапуск при старте Windows</sys:String>
+
+    <!-- ThermalMonitorWindow -->
+    <sys:String x:Key="Str_Thermal_Title">Тепловыделение и мощность</sys:String>
+    <sys:String x:Key="Str_Thermal_Subtitle">AMD APU + NVIDIA RTX • Живая телеметрия</sys:String>
+    <sys:String x:Key="Str_Thermal_ChartTitle">ДИНАМИКА ТЕМПЕРАТУР И МОЩНОСТИ</sys:String>
+    <sys:String x:Key="Str_Thermal_ChartTitleFmt">ДИНАМИКА ({0} ЗАМ. • {1}С)</sys:String>
+    <sys:String x:Key="Str_Thermal_LegendGpuW">GPU Вт</sys:String>
+    <sys:String x:Key="Str_Thermal_LegendTotalW">Σ Вт</sys:String>
+    <sys:String x:Key="Str_Thermal_Now">Сейчас</sys:String>
+    <sys:String x:Key="Str_Thermal_TimeFmt">-{0}с</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuSection">ЛИМИТЫ МОЩНОСТИ ПРОЦЕССОРА (AMD APU TDP)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuEcoTip">Эко: 28 Вт долговременная (тишина и автономность)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuBalName">⚖️ Баланс</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuBalTip">Баланс: 45 Вт долговременная (заводской стандарт)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuTurboName">🚀 Турбо APU</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuTurboTip">Турбо: 65 Вт долговременная (максимум для компиляции и рендеринга)</sys:String>
+    <sys:String x:Key="Str_Thermal_SplLabel">Лимит SPL (долговременный TDP)</sys:String>
+    <sys:String x:Key="Str_Thermal_Apply">Применить</sys:String>
+    <sys:String x:Key="Str_Thermal_Reset">Сброс</sys:String>
+    <sys:String x:Key="Str_Thermal_ResetTip">Сбросить пользовательские лимиты APU и вернуть управление в EC/BIOS</sys:String>
+    <sys:String x:Key="Str_Thermal_WattUnit">Вт</sys:String>
+    <sys:String x:Key="Str_Thermal_MinMaxFmt">Мин {0}° • Макс {1}°</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuActiveWFmt">Активна • {0:F1} Вт</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuSleep">D3cold Спит</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuEcoOff">Eco Отключена</sys:String>
+    <sys:String x:Key="Str_Thermal_BatteryCard">БАТАРЕЯ</sys:String>
+    <sys:String x:Key="Str_Thermal_OnAc">От сети (AC)</sys:String>
+    <sys:String x:Key="Str_Thermal_OnBattery">Батарея</sys:String>
+    <sys:String x:Key="Str_Thermal_TotalBattery">ВСЕГО (БАТАРЕЯ)</sys:String>
+    <sys:String x:Key="Str_Thermal_PowerCardTip">CPU PKG: Windows Kernel RAPL (EMI); dGPU TGP: NVIDIA NVML; Батарея: ACPI BatteryStatus. На батарее 'Всего' отражает полный расход всего ноутбука.</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuClock">ЧАСТОТА dGPU</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuVram">ВИДЕОПАМЯТЬ VRAM</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuLoad">ЗАГРУЗКА dGPU</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAuto">Режим: Авто (управление EC/BIOS по умолчанию)</sys:String>
+    <sys:String x:Key="Str_Thermal_HintActiveFmt">Активен лимит: SPL = {0:F0}W, sPPT = {1:F0}W, fPPT = {2:F0}W ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintCalcFmt">Расчёт: SPL = {0}W, sPPT = {1}W, fPPT = {2}W (нажмите Применить)</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAppliedFmt">Успешно применено в ACPI BIOS: SPL = {0}W, sPPT = {1}W, fPPT = {2}W ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintResetOk">Сброшено в режим Авто (EC/BIOS по умолчанию) ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintResetErr">Ошибка сброса лимитов APU</sys:String>
+    <sys:String x:Key="Str_Thermal_HintWmiErr">Ошибка отправки в WMI</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAcpiErr">Ошибка ACPI</sys:String>
+    <sys:String x:Key="Str_Thermal_HintPresetFmt">Применён профиль: {0} (SPL = {1}W, sPPT = {2}W, fPPT = {3}W) ✓</sys:String>
+
+    <!-- FanCurveWindow -->
+    <sys:String x:Key="Str_FanCurve_Title">Кривая скорости вентиляторов</sys:String>
+    <sys:String x:Key="Str_FanCurve_Subtitle">Программная кривая → 4 ступени EC (Eco / Normal / Game / Turbo)</sys:String>
+    <sys:String x:Key="Str_FanCurve_PointsHeader">КОНТРОЛЬНЫЕ ТОЧКИ КРИВОЙ (ТЕМПЕРАТУРА → ОБОРОТЫ)</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetsHeader">ПРЕСЕТЫ КРИВЫХ</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetSilent">Тихий</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetSilentTip">Тихий: 15–20% при лёгкой нагрузке</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetBalanced">Баланс</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetBalancedTip">Сбалансированный: заводской комфорт</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetTurbo">Турбо</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetTurboTip">Агрессивный: ранний выход на максимальный обдув</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetMaxTip">Принудительный максимум: 100%</sys:String>
+    <sys:String x:Key="Str_FanCurve_Apply">Применить кривую</sys:String>
+    <sys:String x:Key="Str_FanCurve_Applying">Активация...</sys:String>
+    <sys:String x:Key="Str_FanCurve_ApplyingBadge">Применение кривой...</sys:String>
+    <sys:String x:Key="Str_FanCurve_ApplyErr">Ошибка применения</sys:String>
+    <sys:String x:Key="Str_FanCurve_Reset">Сброс к стандарту</sys:String>
+    <sys:String x:Key="Str_FanCurve_Modified">Изменена • не применена</sys:String>
+    <sys:String x:Key="Str_FanCurve_EcErr">EC: Ошибка записи</sys:String>
+    <sys:String x:Key="Str_FanCurve_EcUnknown">EC: Неизвестно</sys:String>
+    <sys:String x:Key="Str_FanCurve_PointTipFmt">Точка {0}: {1}°C → {2}%</sys:String>
+    <sys:String x:Key="Str_FanCurve_LiveTipFmt">Замер CPU: {0} °C&#x0a;Расчётная цель кривой: {1}%&#x0a;Текущая ступень EC: {2}&#x0a;Фактические обороты: Fan 1 = {3} RPM, Fan 2 = {4} RPM</sys:String>
+
+    <!-- BacklightStudioWindow -->
+    <sys:String x:Key="Str_Rgb_Title">Студия подсветки</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightTitle">Windows «Динамическое освещение» активно</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightDesc">Windows перехватывает подсветку клавиатуры и блокирует эффекты AEROCC.</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightSettingsTip">Открыть Параметры Windows → Динамическое освещение</sys:String>
+    <sys:String x:Key="Str_Rgb_EffectsHeader">ЭФФЕКТ СВЕЧЕНИЯ</sys:String>
+    <sys:String x:Key="Str_Rgb_EffStatic">Статика</sys:String>
+    <sys:String x:Key="Str_Rgb_EffStaticTip">Постоянный цвет (поддерживает Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffBreathing">Дыхание</sys:String>
+    <sys:String x:Key="Str_Rgb_EffBreathingTip">Плавное затухание и разгорание (поддерживает Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffWave">Волна</sys:String>
+    <sys:String x:Key="Str_Rgb_EffWaveTip">Плавный перелив всех цветов спектра (Color Cycle)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffNeon">Неон</sys:String>
+    <sys:String x:Key="Str_Rgb_EffNeonTip">Пульсация выбранного цвета (поддерживает Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffSunset">Закат</sys:String>
+    <sys:String x:Key="Str_Rgb_EffSunsetTip">Цикличная радужная пульсация (Cycle Pulse)</sys:String>
+    <sys:String x:Key="Str_Rgb_PaletteHeader">ЦВЕТОВАЯ ПАЛИТРА</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchRainbowTip">🌈 Радуга (Все цвета спектра)</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchIceBlue">Ледяной синий</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchEmerald">Изумрудный зелёный</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchYellow">Жёлтый</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchAeroOrange">Фирменный AERO Оранжевый</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchNeonPink">Неоновый розовый</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchCyan">Лазурный Cyan</sys:String>
+    <sys:String x:Key="Str_Rgb_DynamicsHeader">ПАРАМЕТРЫ ДИНАМИКИ</sys:String>
+    <sys:String x:Key="Str_Rgb_Brightness">Яркость</sys:String>
+    <sys:String x:Key="Str_Rgb_Speed">Скорость эффекта</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetsHeader">БЫСТРЫЕ ПРЕСЕТЫ</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetRainbow">Радуга</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetRainbowTip">Бегущая радужная волна всех цветов</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetOffice">Офис</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetNight">Ночь</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetNeon">Неон</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetOff">Откл</sys:String>
+    <sys:String x:Key="Str_Rgb_PreviewRainbowFmt">🌈 {0} • {1}% • Скорость {2}/10</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowWaveName">Радужная волна</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowNeonName">Радужный неон</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowBreathName">Радужное дыхание</sys:String>
+
+    <!-- OSD Notifications -->
+    <sys:String x:Key="Str_Osd_WinKey">Клавиша Win</sys:String>
+    <sys:String x:Key="Str_Osd_WinLocked">Заблокирована (Игровой режим)</sys:String>
+    <sys:String x:Key="Str_Osd_WinUnlocked">Разблокирована</sys:String>
+    <sys:String x:Key="Str_Osd_FnMode">Режим клавиш (Fn + Esc)</sys:String>
+    <sys:String x:Key="Str_Osd_FnMedia">Мультимедиа (Громкость, яркость)</sys:String>
+    <sys:String x:Key="Str_Osd_FnStandard">Стандартные F1–F12 (Обычный режим)</sys:String>
+    <sys:String x:Key="Str_Osd_FanTitle">Профиль вентиляторов</sys:String>
+    <sys:String x:Key="Str_Osd_FanEco">Eco (Тихий)</sys:String>
+    <sys:String x:Key="Str_Osd_FanNormal">Normal (Баланс)</sys:String>
+    <sys:String x:Key="Str_Osd_FanGame">Game (Игровой)</sys:String>
+    <sys:String x:Key="Str_Osd_FanTurbo">Turbo (100% Обдув)</sys:String>
+    <sys:String x:Key="Str_Osd_RefreshTitle">Частота экрана</sys:String>
+    <sys:String x:Key="Str_Osd_RefreshFmt">{0} Гц</sys:String>
+    <sys:String x:Key="Str_Osd_BatteryTitle">Порог заряда аккумулятора</sys:String>
+    <sys:String x:Key="Str_Osd_GpuTitle">Режим видеокарты</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAuto">Auto (Eco от батареи / Optimus от сети)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuHybrid">Hybrid (NVIDIA Optimus)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuEco">Eco (Только iGPU / RTX отключена)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoAcTitle">GPU Auto • От сети</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoAcDesc">RTX включена (Hybrid / Optimus)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoBatTitle">GPU Auto • От батареи</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoBatDesc">RTX отключена (Режим Eco / iGPU)</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadTitle">Сенсорная панель (Fn + F9)</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadOn">Включена</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadOff">Заблокирована</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneTitle">Режим полёта (Fn + F10)</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneOn">Включён (Беспроводные модули откл.)</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneOff">Выключен (Связь активна)</sys:String>
+    <sys:String x:Key="Str_Osd_MicTitle">Микрофон (Fn + F4)</sys:String>
+    <sys:String x:Key="Str_Osd_MicMuted">Выключен (Звук отключён)</sys:String>
+    <sys:String x:Key="Str_Osd_MicActive">Включён (Активен)</sys:String>
+    <sys:String x:Key="Str_Osd_BacklightTitle">Подсветка клавиатуры (Fn + Space)</sys:String>
+    <sys:String x:Key="Str_Osd_BacklightOff">Выключена (0%)</sys:String>
+    <sys:String x:Key="Str_App_AlreadyRunning">Приложение AEROCC уже запущено в системном трее (возле часов Windows).</sys:String>
+</ResourceDictionary>

@@ -36,6 +36,13 @@ public partial class BacklightStudioWindow : Window
         _applyTimer.Tick += OnApplyTimerTick;
 
         Loaded += OnLoaded;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(string lang)
+    {
+        Dispatcher.Invoke(UpdatePreviewUI);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -62,16 +69,19 @@ public partial class BacklightStudioWindow : Window
             _customR = savedRgb.R;
             _customG = savedRgb.G;
             _customB = savedRgb.B;
-            _isCustomRgb = _currentEffect == KeyboardEffect.Custom;
+            _isCustomRgb = _currentColor == KeyboardColor.Custom;
             SliderR.Value = _customR;
             SliderG.Value = _customG;
             SliderB.Value = _customB;
+        }
+        else if (_currentColor == KeyboardColor.Custom)
+        {
+            _isCustomRgb = true;
         }
 
         BrightnessSlider.Value = _brightness;
         SpeedSlider.Value = _speed;
         UpdateActiveEffectButtons();
-        UpdateDirectionButtons();
         UpdatePreviewUI();
         UpdateDynamicLightingBanner();
 
@@ -96,8 +106,8 @@ public partial class BacklightStudioWindow : Window
         // Reapply current backlight immediately so user sees feedback
         if (_brightness > 0)
         {
-            if (_isCustomRgb || _currentEffect == KeyboardEffect.Custom)
-                await _monitor.SetCustomRgbAsync(_customR, _customG, _customB, _brightness);
+            if (_isCustomRgb || _currentColor == KeyboardColor.Custom)
+                await _monitor.SetCustomRgbAsync(_customR, _customG, _customB, _brightness, _currentEffect, _speed, _direction);
             else
                 await _monitor.SetBacklightFullAsync(_currentEffect, _brightness, _currentColor, _speed, _direction);
         }
@@ -126,17 +136,13 @@ public partial class BacklightStudioWindow : Window
         else if (btn == BtnEffWave) _currentEffect = KeyboardEffect.Wave;
         else if (btn == BtnEffNeon) _currentEffect = KeyboardEffect.Neon;
         else if (btn == BtnEffSunset) _currentEffect = KeyboardEffect.Sunset;
-        else if (btn == BtnEffSunsetBreath) _currentEffect = KeyboardEffect.SunsetBreathing;
-        else if (btn == BtnEffSunsetNeon) _currentEffect = KeyboardEffect.SunsetNeon;
-        else if (btn == BtnEffCustom)
-        {
-            _currentEffect = KeyboardEffect.Custom;
-            _isCustomRgb = true;
-        }
 
-        if (_currentEffect != KeyboardEffect.Custom)
+        // Wave (ColorCycle) and Sunset (CyclePulse) are spectrum effects; keep Custom RGB for Static/Breathing/Neon
+        if (_currentEffect is KeyboardEffect.Wave or KeyboardEffect.Sunset)
         {
             _isCustomRgb = false;
+            if (_currentColor == KeyboardColor.Custom)
+                _currentColor = KeyboardColor.Random;
         }
 
         UpdateActiveEffectButtons();
@@ -150,9 +156,6 @@ public partial class BacklightStudioWindow : Window
         BtnEffWave.Tag = _currentEffect == KeyboardEffect.Wave ? "Active" : null;
         BtnEffNeon.Tag = _currentEffect == KeyboardEffect.Neon ? "Active" : null;
         BtnEffSunset.Tag = _currentEffect == KeyboardEffect.Sunset ? "Active" : null;
-        BtnEffSunsetBreath.Tag = _currentEffect == KeyboardEffect.SunsetBreathing ? "Active" : null;
-        BtnEffSunsetNeon.Tag = _currentEffect == KeyboardEffect.SunsetNeon ? "Active" : null;
-        BtnEffCustom.Tag = _currentEffect == KeyboardEffect.Custom ? "Active" : null;
     }
 
     private void SwatchRainbow_Click(object sender, RoutedEventArgs e)
@@ -160,8 +163,8 @@ public partial class BacklightStudioWindow : Window
         _currentColor = KeyboardColor.Random;
         _isCustomRgb = false;
 
-        // If current effect is static or custom, switch to Wave so the rainbow moves
-        if (_currentEffect == KeyboardEffect.Static || _currentEffect == KeyboardEffect.Custom)
+        // If current effect is Static, switch to Wave so rainbow colors cycle visibly
+        if (_currentEffect == KeyboardEffect.Static)
         {
             _currentEffect = KeyboardEffect.Wave;
         }
@@ -186,7 +189,14 @@ public partial class BacklightStudioWindow : Window
         SliderB.Value = _customB;
         _isInitializing = false;
 
-        // Map standard colors
+        // Switch away from pure-spectrum effects when picking a specific color
+        if (_currentEffect is KeyboardEffect.Wave or KeyboardEffect.Sunset)
+        {
+            _currentEffect = KeyboardEffect.Static;
+            UpdateActiveEffectButtons();
+        }
+
+        // Map standard hardware palette colors; any other swatch uses Custom RGB slot (0x14 + clr_idx=9)
         if (c.R == 255 && c.G == 255 && c.B == 255) _currentColor = KeyboardColor.White;
         else if (c.R == 0 && c.G >= 200 && c.B == 255) _currentColor = KeyboardColor.Blue;
         else if (c.R == 0 && c.G >= 200 && c.B <= 120) _currentColor = KeyboardColor.Green;
@@ -197,8 +207,7 @@ public partial class BacklightStudioWindow : Window
         else
         {
             _isCustomRgb = true;
-            _currentEffect = KeyboardEffect.Custom;
-            UpdateActiveEffectButtons();
+            _currentColor = KeyboardColor.Custom;
         }
 
         TriggerApply();
@@ -212,9 +221,15 @@ public partial class BacklightStudioWindow : Window
         _customG = (byte)SliderG.Value;
         _customB = (byte)SliderB.Value;
         _isCustomRgb = true;
-        _currentEffect = KeyboardEffect.Custom;
+        _currentColor = KeyboardColor.Custom;
 
-        UpdateActiveEffectButtons();
+        // Keep Breathing or Neon if selected; switch pure-spectrum Wave/Sunset to Static so custom color shows immediately
+        if (_currentEffect is not (KeyboardEffect.Static or KeyboardEffect.Breathing or KeyboardEffect.Neon))
+        {
+            _currentEffect = KeyboardEffect.Static;
+            UpdateActiveEffectButtons();
+        }
+
         TriggerApply();
     }
 
@@ -230,21 +245,6 @@ public partial class BacklightStudioWindow : Window
         _speed = (byte)SpeedSlider.Value;
         if (SpeedValText != null) SpeedValText.Text = $"{_speed} / 10";
         if (!_isInitializing) TriggerApply();
-    }
-
-    private void DirButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button btn) return;
-
-        _direction = (byte)(btn == BtnDirLeft ? 1 : 2);
-        UpdateDirectionButtons();
-        TriggerApply();
-    }
-
-    private void UpdateDirectionButtons()
-    {
-        BtnDirLeft.Tag = _direction == 1 ? "Active" : null;
-        BtnDirRight.Tag = _direction == 2 ? "Active" : null;
     }
 
     private void PresetRainbow_Click(object sender, RoutedEventArgs e)
@@ -311,7 +311,6 @@ public partial class BacklightStudioWindow : Window
         _isInitializing = false;
 
         UpdateActiveEffectButtons();
-        UpdateDirectionButtons();
         TriggerApply();
     }
 
@@ -334,9 +333,9 @@ public partial class BacklightStudioWindow : Window
                 return;
             }
 
-            if (_isCustomRgb || _currentEffect == KeyboardEffect.Custom)
+            if (_isCustomRgb || _currentColor == KeyboardColor.Custom)
             {
-                await _monitor.SetCustomRgbAsync(_customR, _customG, _customB, _brightness);
+                await _monitor.SetCustomRgbAsync(_customR, _customG, _customB, _brightness, _currentEffect, _speed, _direction);
             }
             else
             {
@@ -378,7 +377,7 @@ public partial class BacklightStudioWindow : Window
 
             if (HexPreviewText != null)
             {
-                HexPreviewText.Text = "Радуга";
+                HexPreviewText.Text = LocalizationService.Get("Str_Rgb_PresetRainbow");
             }
 
             if (SpacebarGlow != null)
@@ -395,13 +394,13 @@ public partial class BacklightStudioWindow : Window
             {
                 string effName = _currentEffect switch
                 {
-                    KeyboardEffect.Wave => "Радужная волна",
-                    KeyboardEffect.Neon => "Радужный неон",
-                    KeyboardEffect.Breathing => "Радужное дыхание",
-                    _ => "Радуга"
+                    KeyboardEffect.Wave => LocalizationService.Get("Str_Rgb_RainbowWaveName"),
+                    KeyboardEffect.Neon => LocalizationService.Get("Str_Rgb_RainbowNeonName"),
+                    KeyboardEffect.Breathing => LocalizationService.Get("Str_Rgb_RainbowBreathName"),
+                    _ => LocalizationService.Get("Str_Rgb_PresetRainbow")
                 };
 
-                PreviewStatusText.Text = $"🌈 {effName} • {_brightness}% • Скорость {_speed}/10";
+                PreviewStatusText.Text = LocalizationService.Format("Str_Rgb_PreviewRainbowFmt", effName, _brightness, _speed);
             }
 
             if (BtnSwatchRainbow != null) BtnSwatchRainbow.Tag = "Active";
@@ -441,18 +440,16 @@ public partial class BacklightStudioWindow : Window
         {
             string effName = _currentEffect switch
             {
-                KeyboardEffect.Static => "Статический",
-                KeyboardEffect.Breathing => "Дыхание",
-                KeyboardEffect.Wave => "Волна",
-                KeyboardEffect.Neon => "Неон",
-                KeyboardEffect.Sunset => "Закат",
-                KeyboardEffect.SunsetBreathing => "Закат (Дыхание)",
-                KeyboardEffect.SunsetNeon => "Закат (Неон)",
-                KeyboardEffect.Custom => "Custom RGB",
-                _ => "Эффект"
+                KeyboardEffect.Static => LocalizationService.Get("Str_Rgb_EffStatic"),
+                KeyboardEffect.Breathing => LocalizationService.Get("Str_Rgb_EffBreathing"),
+                KeyboardEffect.Wave => LocalizationService.Get("Str_Rgb_EffWave"),
+                KeyboardEffect.Neon => LocalizationService.Get("Str_Rgb_EffNeon"),
+                KeyboardEffect.Sunset => LocalizationService.Get("Str_Rgb_EffSunset"),
+                _ => "RGB"
             };
 
-            PreviewStatusText.Text = $"{effName} • {_brightness}% • #{_customR:X2}{_customG:X2}{_customB:X2}";
+            string rgbTag = _isCustomRgb ? " (Custom RGB)" : "";
+            PreviewStatusText.Text = $"{effName}{rgbTag} • {_brightness}% • #{_customR:X2}{_customG:X2}{_customB:X2}";
         }
     }
 }

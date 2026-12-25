@@ -1,0 +1,248 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Language Button -->
+    <sys:String x:Key="Str_LangCode">EN</sys:String>
+    <sys:String x:Key="Str_LangTooltip">Switch language: English / Русский</sys:String>
+
+    <!-- MainWindow Header & Telemetry -->
+    <sys:String x:Key="Str_Tip_BacklightStudio">Backlight Studio (RGB Studio)</sys:String>
+    <sys:String x:Key="Str_Tip_FanCurve">Fan Curve Editor</sys:String>
+    <sys:String x:Key="Str_Tip_ThermalMonitor">Thermal &amp; Power Telemetry</sys:String>
+    <sys:String x:Key="Str_Section_Telemetry">SYSTEM TELEMETRY</sys:String>
+    <sys:String x:Key="Str_Btn_TdpCharts">TDP Charts ↗</sys:String>
+    <sys:String x:Key="Str_Tip_TdpCharts">Detailed thermal &amp; power monitoring</sys:String>
+    <sys:String x:Key="Str_Power_Default">⚡ Power: --</sys:String>
+    <sys:String x:Key="Str_Power_LineAc">AC</sys:String>
+    <sys:String x:Key="Str_Power_LineBattery">Battery</sys:String>
+    <sys:String x:Key="Str_Power_InfoFmt">⚡ {0} {1}% • Limit {2}%</sys:String>
+    <sys:String x:Key="Str_Power_Unknown">📊 Power: --</sys:String>
+    <sys:String x:Key="Str_Power_LaptopFmt">🔋 Laptop: {0:F1} W (CPU {1} + GPU {2})</sys:String>
+    <sys:String x:Key="Str_Power_CpuGpuFmt">📊 CPU+GPU: {0:F1} W ({1} + {2}){3}</sys:String>
+    <sys:String x:Key="Str_Power_ChargeFmt"> • Charge +{0:F1} W</sys:String>
+    <sys:String x:Key="Str_Power_Tooltip">CPU PKG (Windows RAPL EMI) + dGPU TGP (NVML). On battery, shows total system power draw.</sys:String>
+    <sys:String x:Key="Str_NoData">No data</sys:String>
+
+    <!-- MainWindow GPU PowerGear -->
+    <sys:String x:Key="Str_Section_Gpu">GPU MODE (POWERGEAR)</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Auto">Auto: RTX enabled on AC (Optimus), powered off on battery (Eco)</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Hybrid">NVIDIA Optimus: RTX always available, sleeps when idle and wakes for 3D/games</sys:String>
+    <sys:String x:Key="Str_Gpu_Tip_Eco">Power off RTX via ACPI for maximum battery life</sys:String>
+    <sys:String x:Key="Str_Gpu_DisabledTitle">PowerGear unavailable</sys:String>
+    <sys:String x:Key="Str_Gpu_DisabledDesc">Integrated GPU is disabled — RTX power switching is locked</sys:String>
+    <sys:String x:Key="Str_Gpu_Active">Active</sys:String>
+    <sys:String x:Key="Str_Gpu_Sleeping">Sleep</sys:String>
+    <sys:String x:Key="Str_Gpu_Off">Off</sys:String>
+    <sys:String x:Key="Str_Gpu_Switching">Switching...</sys:String>
+    <sys:String x:Key="Str_Gpu_IgpuDisabledBadge">iGPU Off</sys:String>
+    <sys:String x:Key="Str_Gpu_AutoOptimusSleep">Auto Optimus (RTX idle)</sys:String>
+    <sys:String x:Key="Str_Gpu_OptimusSleep">Optimus Idle (D3cold)</sys:String>
+    <sys:String x:Key="Str_Gpu_Badge_AutoSleep">Auto • Idle</sys:String>
+    <sys:String x:Key="Str_Gpu_Badge_OptimusSleep">Optimus • Idle</sys:String>
+    <sys:String x:Key="Str_Gpu_AutoEcoBattery">Auto Eco on battery (iGPU)</sys:String>
+    <sys:String x:Key="Str_Gpu_EcoIgpuOnly">iGPU Only (RTX powered off)</sys:String>
+
+    <!-- MainWindow Fan Profiles -->
+    <sys:String x:Key="Str_Section_Fans">FAN PROFILES</sys:String>
+    <sys:String x:Key="Str_Btn_Curve">Curve ↗</sys:String>
+    <sys:String x:Key="Str_Tip_OpenCurve">Configure custom fan speed curve</sys:String>
+    <sys:String x:Key="Str_Btn_CurveShort">Curve</sys:String>
+    <sys:String x:Key="Str_Tip_ManualCurve">Manual custom fan curve</sys:String>
+    <sys:String x:Key="Str_Fan_WriteError">Write failed. EC fan state is unknown.</sys:String>
+    <sys:String x:Key="Str_Manual_ErrUnknown">Write error • EC tier unknown</sys:String>
+    <sys:String x:Key="Str_Manual_Unknown">EC tier unknown</sys:String>
+    <sys:String x:Key="Str_Manual_CurveFmt">Curve • EC: {0}</sys:String>
+    <sys:String x:Key="Str_Manual_FixedFmt">Fixed {0}% {1} EC: {2}</sys:String>
+    <sys:String x:Key="Str_Manual_GenericFmt">Manual • EC: {0}</sys:String>
+
+    <!-- MainWindow Battery & Display -->
+    <sys:String x:Key="Str_Section_Battery">BATTERY CHARGE LIMIT</sys:String>
+    <sys:String x:Key="Str_Battery_80">80% (Rec.)</sys:String>
+    <sys:String x:Key="Str_Section_Display">DISPLAY REFRESH RATE (IPS)</sys:String>
+    <sys:String x:Key="Str_Refresh_60">60 Hz (Battery)</sys:String>
+    <sys:String x:Key="Str_Refresh_165">165 Hz (Gaming)</sys:String>
+    <sys:String x:Key="Str_AutoRefresh">Auto-switch (60 Hz on battery / 165 Hz on AC)</sys:String>
+
+    <!-- MainWindow Backlight -->
+    <sys:String x:Key="Str_Section_Backlight">KEYBOARD BACKLIGHT</sys:String>
+    <sys:String x:Key="Str_Btn_RgbStudio">RGB Studio ↗</sys:String>
+    <sys:String x:Key="Str_Tip_RgbStudio">Open AERO Fusion RGB Studio</sys:String>
+    <sys:String x:Key="Str_DynLight_Short">Windows Dynamic Lighting is blocking backlight</sys:String>
+    <sys:String x:Key="Str_Btn_Disable">Disable</sys:String>
+    <sys:String x:Key="Str_Color_White">White</sys:String>
+    <sys:String x:Key="Str_Color_Orange">AERO Orange</sys:String>
+    <sys:String x:Key="Str_Color_Blue">Blue</sys:String>
+    <sys:String x:Key="Str_Color_Red">Red</sys:String>
+    <sys:String x:Key="Str_Color_Green">Green</sys:String>
+    <sys:String x:Key="Str_Color_Purple">Purple</sys:String>
+    <sys:String x:Key="Str_Color_RainbowWave">🌈 Rainbow Wave</sys:String>
+    <sys:String x:Key="Str_Color_RainbowNeon">🌈 Neon Cycle</sys:String>
+
+    <!-- MainWindow Energy Saver, Locks, Footer -->
+    <sys:String x:Key="Str_EnergySaver_Title">Windows Energy Saver</sys:String>
+    <sys:String x:Key="Str_EnergySaver_Desc">System power saving mode (AC &amp; Battery)</sys:String>
+    <sys:String x:Key="Str_State_On">On</sys:String>
+    <sys:String x:Key="Str_State_Off">Off</sys:String>
+    <sys:String x:Key="Str_WinLock_Title">Win Key Lock</sys:String>
+    <sys:String x:Key="Str_FnLock_Standard">F1–F12 Mode: Standard</sys:String>
+    <sys:String x:Key="Str_FnLock_Media">F1–F12 Mode: Media (Fn Lock)</sys:String>
+    <sys:String x:Key="Str_FnLock_Hint">Toggle: Fn + Esc</sys:String>
+    <sys:String x:Key="Str_Ipc_Connecting">Connecting to service...</sys:String>
+    <sys:String x:Key="Str_Ipc_Active">Service active (IPC)</sys:String>
+    <sys:String x:Key="Str_Ipc_Direct">Direct hardware access</sys:String>
+    <sys:String x:Key="Str_Ipc_NeedAdmin">Administrator rights required for WMI</sys:String>
+    <sys:String x:Key="Str_Btn_Quit">Exit</sys:String>
+
+    <!-- Tray Menu -->
+    <sys:String x:Key="Str_Tray_Open">Open AEROCC</sys:String>
+    <sys:String x:Key="Str_Tray_ModeFmt">Profile: {0}</sys:String>
+    <sys:String x:Key="Str_Tray_Refresh60">Display: 60 Hz</sys:String>
+    <sys:String x:Key="Str_Tray_Refresh165">Display: 165 Hz</sys:String>
+    <sys:String x:Key="Str_Tray_GpuDisabled">GPU: PowerGear unavailable (iGPU disabled)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuAuto">GPU: Auto (Eco on battery)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuHybrid">GPU: Hybrid (Optimus)</sys:String>
+    <sys:String x:Key="Str_Tray_GpuEco">GPU: Eco (iGPU Only)</sys:String>
+    <sys:String x:Key="Str_Tray_Language">Language / Язык: English → Русский</sys:String>
+    <sys:String x:Key="Str_Tray_Autostart">Launch on Windows startup</sys:String>
+
+    <!-- ThermalMonitorWindow -->
+    <sys:String x:Key="Str_Thermal_Title">Thermal &amp; Power</sys:String>
+    <sys:String x:Key="Str_Thermal_Subtitle">AMD APU + NVIDIA RTX • Live Telemetry</sys:String>
+    <sys:String x:Key="Str_Thermal_ChartTitle">THERMAL &amp; POWER DYNAMICS</sys:String>
+    <sys:String x:Key="Str_Thermal_ChartTitleFmt">DYNAMICS ({0} PTS • {1}S)</sys:String>
+    <sys:String x:Key="Str_Thermal_LegendGpuW">GPU W</sys:String>
+    <sys:String x:Key="Str_Thermal_LegendTotalW">Σ W</sys:String>
+    <sys:String x:Key="Str_Thermal_Now">Now</sys:String>
+    <sys:String x:Key="Str_Thermal_TimeFmt">-{0}s</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuSection">CPU POWER LIMITS (AMD APU TDP)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuEcoTip">Eco: 28W sustained (quiet &amp; battery life)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuBalName">⚖️ Balanced</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuBalTip">Balanced: 45W sustained (factory default)</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuTurboName">🚀 Turbo APU</sys:String>
+    <sys:String x:Key="Str_Thermal_ApuTurboTip">Turbo: 65W sustained (max performance for rendering/builds)</sys:String>
+    <sys:String x:Key="Str_Thermal_SplLabel">Custom SPL Limit (Sustained TDP)</sys:String>
+    <sys:String x:Key="Str_Thermal_Apply">Apply</sys:String>
+    <sys:String x:Key="Str_Thermal_Reset">Reset</sys:String>
+    <sys:String x:Key="Str_Thermal_ResetTip">Reset custom APU limits back to EC/BIOS default control</sys:String>
+    <sys:String x:Key="Str_Thermal_WattUnit">W</sys:String>
+    <sys:String x:Key="Str_Thermal_MinMaxFmt">Min {0}° • Max {1}°</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuActiveWFmt">Active • {0:F1} W</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuSleep">D3cold Idle</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuEcoOff">Eco Disabled</sys:String>
+    <sys:String x:Key="Str_Thermal_BatteryCard">BATTERY</sys:String>
+    <sys:String x:Key="Str_Thermal_OnAc">On AC Power</sys:String>
+    <sys:String x:Key="Str_Thermal_OnBattery">Battery</sys:String>
+    <sys:String x:Key="Str_Thermal_TotalBattery">TOTAL (BATTERY)</sys:String>
+    <sys:String x:Key="Str_Thermal_PowerCardTip">CPU PKG: Windows Kernel RAPL (EMI); dGPU TGP: NVIDIA NVML; Battery: ACPI BatteryStatus. On battery, Total shows full laptop draw.</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuClock">dGPU CLOCK</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuVram">VRAM USAGE</sys:String>
+    <sys:String x:Key="Str_Thermal_GpuLoad">dGPU LOAD</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAuto">Mode: Auto (default EC/BIOS control)</sys:String>
+    <sys:String x:Key="Str_Thermal_HintActiveFmt">Active limit: SPL = {0:F0}W, sPPT = {1:F0}W, fPPT = {2:F0}W ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintCalcFmt">Pending: SPL = {0}W, sPPT = {1}W, fPPT = {2}W (click Apply)</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAppliedFmt">Applied to ACPI BIOS: SPL = {0}W, sPPT = {1}W, fPPT = {2}W ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintResetOk">Reset to Auto (EC/BIOS default) ✓</sys:String>
+    <sys:String x:Key="Str_Thermal_HintResetErr">Failed to reset APU limits</sys:String>
+    <sys:String x:Key="Str_Thermal_HintWmiErr">WMI write failed</sys:String>
+    <sys:String x:Key="Str_Thermal_HintAcpiErr">ACPI error</sys:String>
+    <sys:String x:Key="Str_Thermal_HintPresetFmt">Applied preset: {0} (SPL = {1}W, sPPT = {2}W, fPPT = {3}W) ✓</sys:String>
+
+    <!-- FanCurveWindow -->
+    <sys:String x:Key="Str_FanCurve_Title">Fan Curve Editor</sys:String>
+    <sys:String x:Key="Str_FanCurve_Subtitle">Software curve → 4 EC tiers (Eco / Normal / Game / Turbo)</sys:String>
+    <sys:String x:Key="Str_FanCurve_PointsHeader">CURVE CONTROL POINTS (TEMP → DUTY)</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetsHeader">CURVE PRESETS</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetSilent">Silent</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetSilentTip">Silent: 15–20% under light load</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetBalanced">Balanced</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetBalancedTip">Balanced: factory comfort curve</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetTurbo">Turbo</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetTurboTip">Aggressive: early ramp to max airflow</sys:String>
+    <sys:String x:Key="Str_FanCurve_PresetMaxTip">Force maximum: 100%</sys:String>
+    <sys:String x:Key="Str_FanCurve_Apply">Apply Curve</sys:String>
+    <sys:String x:Key="Str_FanCurve_Applying">Applying...</sys:String>
+    <sys:String x:Key="Str_FanCurve_ApplyingBadge">Applying curve...</sys:String>
+    <sys:String x:Key="Str_FanCurve_ApplyErr">Apply failed</sys:String>
+    <sys:String x:Key="Str_FanCurve_Reset">Reset Default</sys:String>
+    <sys:String x:Key="Str_FanCurve_Modified">Modified • unsaved</sys:String>
+    <sys:String x:Key="Str_FanCurve_EcErr">EC: Write error</sys:String>
+    <sys:String x:Key="Str_FanCurve_EcUnknown">EC: Unknown</sys:String>
+    <sys:String x:Key="Str_FanCurve_PointTipFmt">Point {0}: {1}°C → {2}%</sys:String>
+    <sys:String x:Key="Str_FanCurve_LiveTipFmt">CPU Temp: {0} °C&#x0a;Target Curve Duty: {1}%&#x0a;Active EC Tier: {2}&#x0a;Actual Speed: Fan 1 = {3} RPM, Fan 2 = {4} RPM</sys:String>
+
+    <!-- BacklightStudioWindow -->
+    <sys:String x:Key="Str_Rgb_Title">Backlight Studio</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightTitle">Windows Dynamic Lighting is active</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightDesc">Windows overrides keyboard lighting and blocks AEROCC effects.</sys:String>
+    <sys:String x:Key="Str_Rgb_DynLightSettingsTip">Open Windows Settings → Dynamic Lighting</sys:String>
+    <sys:String x:Key="Str_Rgb_EffectsHeader">LIGHTING EFFECT</sys:String>
+    <sys:String x:Key="Str_Rgb_EffStatic">Static</sys:String>
+    <sys:String x:Key="Str_Rgb_EffStaticTip">Solid color (supports Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffBreathing">Breathing</sys:String>
+    <sys:String x:Key="Str_Rgb_EffBreathingTip">Smooth fade in and out (supports Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffWave">Wave</sys:String>
+    <sys:String x:Key="Str_Rgb_EffWaveTip">Smooth full-spectrum color cycle</sys:String>
+    <sys:String x:Key="Str_Rgb_EffNeon">Neon</sys:String>
+    <sys:String x:Key="Str_Rgb_EffNeonTip">Pulsing color glow (supports Custom RGB)</sys:String>
+    <sys:String x:Key="Str_Rgb_EffSunset">Sunset</sys:String>
+    <sys:String x:Key="Str_Rgb_EffSunsetTip">Cycling rainbow pulse</sys:String>
+    <sys:String x:Key="Str_Rgb_PaletteHeader">COLOR PALETTE</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchRainbowTip">🌈 Rainbow (Full Spectrum)</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchIceBlue">Ice Blue</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchEmerald">Emerald Green</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchYellow">Yellow</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchAeroOrange">Signature AERO Orange</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchNeonPink">Neon Pink</sys:String>
+    <sys:String x:Key="Str_Rgb_SwatchCyan">Cyan</sys:String>
+    <sys:String x:Key="Str_Rgb_DynamicsHeader">DYNAMICS</sys:String>
+    <sys:String x:Key="Str_Rgb_Brightness">Brightness</sys:String>
+    <sys:String x:Key="Str_Rgb_Speed">Effect Speed</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetsHeader">QUICK PRESETS</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetRainbow">Rainbow</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetRainbowTip">Flowing rainbow color wave</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetOffice">Office</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetNight">Night</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetNeon">Neon</sys:String>
+    <sys:String x:Key="Str_Rgb_PresetOff">Off</sys:String>
+    <sys:String x:Key="Str_Rgb_PreviewRainbowFmt">🌈 {0} • {1}% • Speed {2}/10</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowWaveName">Rainbow Wave</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowNeonName">Rainbow Neon</sys:String>
+    <sys:String x:Key="Str_Rgb_RainbowBreathName">Rainbow Breathing</sys:String>
+
+    <!-- OSD Notifications -->
+    <sys:String x:Key="Str_Osd_WinKey">Win Key</sys:String>
+    <sys:String x:Key="Str_Osd_WinLocked">Locked (Gaming Mode)</sys:String>
+    <sys:String x:Key="Str_Osd_WinUnlocked">Unlocked</sys:String>
+    <sys:String x:Key="Str_Osd_FnMode">Key Mode (Fn + Esc)</sys:String>
+    <sys:String x:Key="Str_Osd_FnMedia">Multimedia (Volume, Brightness)</sys:String>
+    <sys:String x:Key="Str_Osd_FnStandard">Standard F1–F12</sys:String>
+    <sys:String x:Key="Str_Osd_FanTitle">Fan Profile</sys:String>
+    <sys:String x:Key="Str_Osd_FanEco">Eco (Quiet)</sys:String>
+    <sys:String x:Key="Str_Osd_FanNormal">Normal (Balanced)</sys:String>
+    <sys:String x:Key="Str_Osd_FanGame">Game (Performance)</sys:String>
+    <sys:String x:Key="Str_Osd_FanTurbo">Turbo (100% Max)</sys:String>
+    <sys:String x:Key="Str_Osd_RefreshTitle">Display Refresh Rate</sys:String>
+    <sys:String x:Key="Str_Osd_RefreshFmt">{0} Hz</sys:String>
+    <sys:String x:Key="Str_Osd_BatteryTitle">Battery Charge Limit</sys:String>
+    <sys:String x:Key="Str_Osd_GpuTitle">GPU Power Mode</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAuto">Auto (Eco on battery / Optimus on AC)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuHybrid">Hybrid (NVIDIA Optimus)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuEco">Eco (iGPU Only / RTX Off)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoAcTitle">GPU Auto • AC Power</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoAcDesc">RTX enabled (Hybrid / Optimus)</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoBatTitle">GPU Auto • Battery</sys:String>
+    <sys:String x:Key="Str_Osd_GpuAutoBatDesc">RTX powered off (Eco / iGPU)</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadTitle">Touchpad (Fn + F9)</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadOn">Enabled</sys:String>
+    <sys:String x:Key="Str_Osd_TouchpadOff">Disabled</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneTitle">Airplane Mode (Fn + F10)</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneOn">Enabled (Wireless off)</sys:String>
+    <sys:String x:Key="Str_Osd_AirplaneOff">Disabled (Wireless active)</sys:String>
+    <sys:String x:Key="Str_Osd_MicTitle">Microphone (Fn + F4)</sys:String>
+    <sys:String x:Key="Str_Osd_MicMuted">Muted</sys:String>
+    <sys:String x:Key="Str_Osd_MicActive">Active</sys:String>
+    <sys:String x:Key="Str_Osd_BacklightTitle">Keyboard Backlight (Fn + Space)</sys:String>
+    <sys:String x:Key="Str_Osd_BacklightOff">Off (0%)</sys:String>
+    <sys:String x:Key="Str_App_AlreadyRunning">AEROCC is already running in the system tray (near the Windows clock).</sys:String>
+</ResourceDictionary>

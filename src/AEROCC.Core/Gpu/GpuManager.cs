@@ -263,34 +263,51 @@ public class GpuManager : IDisposable
         {
             using var searcher = new ManagementObjectSearcher(
                 @"\\.\root\cimv2",
-                "SELECT PNPDeviceID, CurrentHorizontalResolution FROM Win32_VideoController");
+                "SELECT PNPDeviceID, CurrentHorizontalResolution, ConfigManagerErrorCode FROM Win32_VideoController");
 
+            int controllerCount = 0;
             bool nvidiaHasDisplay = false;
             bool igpuHasDisplay = false;
+            bool igpuPresentAndEnabled = false;
 
             foreach (ManagementObject obj in searcher.Get())
             {
                 using (obj)
                 {
+                    controllerCount++;
                     string pnp = obj["PNPDeviceID"]?.ToString() ?? string.Empty;
                     uint width = obj["CurrentHorizontalResolution"] != null
                         ? Convert.ToUInt32(obj["CurrentHorizontalResolution"])
                         : 0;
+                    uint errCode = obj["ConfigManagerErrorCode"] != null
+                        ? Convert.ToUInt32(obj["ConfigManagerErrorCode"])
+                        : 0;
+
+                    bool isIgpu = pnp.Contains("VEN_1002", StringComparison.OrdinalIgnoreCase) ||
+                                  pnp.Contains("VEN_8086", StringComparison.OrdinalIgnoreCase);
+
+                    if (isIgpu && errCode == 0)
+                    {
+                        igpuPresentAndEnabled = true;
+                    }
 
                     if (width > 0)
                     {
                         if (pnp.Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase))
                             nvidiaHasDisplay = true;
-                        else if (pnp.Contains("VEN_1002", StringComparison.OrdinalIgnoreCase) ||
-                                 pnp.Contains("VEN_8086", StringComparison.OrdinalIgnoreCase))
+                        else if (isIgpu && errCode == 0)
                             igpuHasDisplay = true;
                     }
                 }
             }
 
-            _cachedNvidiaHasAnyDisplay = nvidiaHasDisplay;
-            _cachedDisplayOnNvidiaOnly = nvidiaHasDisplay && !igpuHasDisplay;
-            _lastDisplayCheckUtc = DateTime.UtcNow;
+            if (controllerCount > 0)
+            {
+                _cachedNvidiaHasAnyDisplay = nvidiaHasDisplay;
+                // True both in BIOS dGPU Only mode AND when integrated AMD/Intel GPU is disabled in Device Manager
+                _cachedDisplayOnNvidiaOnly = (nvidiaHasDisplay && !igpuHasDisplay) || !igpuPresentAndEnabled;
+                _lastDisplayCheckUtc = DateTime.UtcNow;
+            }
         }
         catch
         {

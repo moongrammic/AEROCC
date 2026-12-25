@@ -26,6 +26,7 @@ public partial class App : System.Windows.Application
         }
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        AEROCC.App.Services.LocalizationService.Initialize();
 
         // Catch unhandled UI exceptions so app never silently disappears
         DispatcherUnhandledException += (s, args) =>
@@ -62,7 +63,7 @@ public partial class App : System.Windows.Application
         if (!_ownsMutex)
         {
             MessageBox.Show(
-                "Приложение AEROCC уже запущено в системном трее (возле часов Windows).",
+                AEROCC.App.Services.LocalizationService.Get("Str_App_AlreadyRunning"),
                 "AEROCC",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

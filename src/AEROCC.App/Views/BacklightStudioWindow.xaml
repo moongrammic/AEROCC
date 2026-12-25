@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="AERO Fusion RGB Studio"
-        Width="440"
+        Width="475"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -137,7 +137,7 @@
                             <ui:SymbolIcon Symbol="Color24" FontSize="18" Foreground="#FF7014" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Студия подсветки" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_Title}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
                             <TextBlock Text="AERO Fusion RGB • USB HID" FontSize="10.5" Foreground="#80FFFFFF" />
                         </StackPanel>
                     </StackPanel>
@@ -164,14 +164,14 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                            <TextBlock Text="Windows «Динамическое освещение» активно" FontSize="11" FontWeight="Bold" Foreground="#FFFFCC66" />
-                            <TextBlock Text="Windows перехватывает подсветку клавиатуры и блокирует эффекты AEROCC." FontSize="9.5" Foreground="#D0FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_DynLightTitle}" FontSize="11" FontWeight="Bold" Foreground="#FFFFCC66" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_DynLightDesc}" FontSize="9.5" Foreground="#D0FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="Отключить" Click="DisableDynamicLighting_Click"
+                            <Button Content="{DynamicResource Str_Btn_Disable}" Click="DisableDynamicLighting_Click"
                                     Background="#FFFFAA00" Foreground="#FF141418" FontSize="10.5" FontWeight="Bold"
                                     BorderThickness="0" Padding="8,4" Cursor="Hand" Margin="0,0,4,0" />
-                            <Button Content="⚙" Click="OpenDynamicLightingSettings_Click" ToolTip="Открыть Параметры Windows → Динамическое освещение"
+                            <Button Content="⚙" Click="OpenDynamicLightingSettings_Click" ToolTip="{DynamicResource Str_Rgb_DynLightSettingsTip}"
                                     Background="#25FFFFFF" Foreground="#FFFFFFFF" FontSize="11"
                                     BorderThickness="0" Padding="6,4" Cursor="Hand" />
                         </StackPanel>
@@ -326,36 +326,28 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Section: Lighting Effects -->
-                <TextBlock Text="ЭФФЕКТ СВЕЧЕНИЯ" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <!-- Section: Lighting Effects (5 real hardware effects on PID_8104 IT8298) -->
+                <TextBlock Text="{DynamicResource Str_Rgb_EffectsHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <Grid Margin="0,0,0,12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="6" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="5" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Row="0" Grid.Column="0" x:Name="BtnEffStatic" Content="Статика" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" Tag="Active" />
-                    <Button Grid.Row="0" Grid.Column="2" x:Name="BtnEffBreathing" Content="Дыхание" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-                    <Button Grid.Row="0" Grid.Column="4" x:Name="BtnEffWave" Content="Волна" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-                    <Button Grid.Row="0" Grid.Column="6" x:Name="BtnEffNeon" Content="Неон" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-
-                    <Button Grid.Row="2" Grid.Column="0" x:Name="BtnEffSunset" Content="Закат" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-                    <Button Grid.Row="2" Grid.Column="2" x:Name="BtnEffSunsetBreath" Content="Закат-Дых" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-                    <Button Grid.Row="2" Grid.Column="4" x:Name="BtnEffSunsetNeon" Content="Закат-Неон" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
-                    <Button Grid.Row="2" Grid.Column="6" x:Name="BtnEffCustom" Content="Custom RGB" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" />
+                    <Button Grid.Column="0" x:Name="BtnEffStatic" Content="{DynamicResource Str_Rgb_EffStatic}" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" Tag="Active" ToolTip="{DynamicResource Str_Rgb_EffStaticTip}" />
+                    <Button Grid.Column="2" x:Name="BtnEffBreathing" Content="{DynamicResource Str_Rgb_EffBreathing}" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" ToolTip="{DynamicResource Str_Rgb_EffBreathingTip}" />
+                    <Button Grid.Column="4" x:Name="BtnEffWave" Content="{DynamicResource Str_Rgb_EffWave}" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" ToolTip="{DynamicResource Str_Rgb_EffWaveTip}" />
+                    <Button Grid.Column="6" x:Name="BtnEffNeon" Content="{DynamicResource Str_Rgb_EffNeon}" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" ToolTip="{DynamicResource Str_Rgb_EffNeonTip}" />
+                    <Button Grid.Column="8" x:Name="BtnEffSunset" Content="{DynamicResource Str_Rgb_EffSunset}" Style="{StaticResource OptionButtonStyle}" Click="EffButton_Click" ToolTip="{DynamicResource Str_Rgb_EffSunsetTip}" />
                 </Grid>
 
                 <!-- Section: Colors -->
-                <TextBlock Text="ЦВЕТОВАЯ ПАЛИТРА" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Str_Rgb_PaletteHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <WrapPanel Margin="0,0,0,10" HorizontalAlignment="Center">
-                    <Button x:Name="BtnSwatchRainbow" Style="{StaticResource ColorSwatchStyle}" Click="SwatchRainbow_Click" ToolTip="🌈 Радуга (Все цвета спектра)">
+                    <Button x:Name="BtnSwatchRainbow" Style="{StaticResource ColorSwatchStyle}" Click="SwatchRainbow_Click" ToolTip="{DynamicResource Str_Rgb_SwatchRainbowTip}">
                         <Button.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                 <GradientStop Color="#FF0000" Offset="0" />
@@ -367,15 +359,15 @@
                             </LinearGradientBrush>
                         </Button.Background>
                     </Button>
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FFFFFF" Click="Swatch_Click" ToolTip="Белый" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00D4FF" Click="Swatch_Click" ToolTip="Ледяной синий" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00E676" Click="Swatch_Click" ToolTip="Изумрудный зелёный" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FFEB3B" Click="Swatch_Click" ToolTip="Жёлтый" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF7014" Click="Swatch_Click" ToolTip="Фирменный AERO Оранжевый" Tag="Active" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF2D55" Click="Swatch_Click" ToolTip="Красный" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#B388FF" Click="Swatch_Click" ToolTip="Фиолетовый" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF4081" Click="Swatch_Click" ToolTip="Неоновый розовый" />
-                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00BCD4" Click="Swatch_Click" ToolTip="Лазурный Cyan" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FFFFFF" Click="Swatch_Click" ToolTip="{DynamicResource Str_Color_White}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00D4FF" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchIceBlue}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00E676" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchEmerald}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FFEB3B" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchYellow}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF7014" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchAeroOrange}" Tag="Active" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF2D55" Click="Swatch_Click" ToolTip="{DynamicResource Str_Color_Red}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#B388FF" Click="Swatch_Click" ToolTip="{DynamicResource Str_Color_Purple}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#FF4081" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchNeonPink}" />
+                    <Button Style="{StaticResource ColorSwatchStyle}" Background="#00BCD4" Click="Swatch_Click" ToolTip="{DynamicResource Str_Rgb_SwatchCyan}" />
                 </WrapPanel>
 
                 <!-- Custom RGB Sliders & Hex -->
@@ -422,48 +414,44 @@
                     </Grid>
                 </Border>
 
-                <!-- Dynamics: Brightness, Speed, Direction -->
-                <TextBlock Text="ПАРАМЕТРЫ ДИНАМИКИ" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <!-- Dynamics: Brightness & Speed -->
+                <TextBlock Text="{DynamicResource Str_Rgb_DynamicsHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <Grid Margin="0,0,0,12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="6" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Brightness -->
-                    <StackPanel Grid.Row="0" Grid.Column="0">
+                    <StackPanel Grid.Column="0">
                         <Grid Margin="0,0,0,2">
-                            <TextBlock Text="Яркость" FontSize="11" Foreground="#C0FFFFFF" />
-                            <TextBlock x:Name="BrightnessValText" Text="100%" FontSize="11" FontWeight="Bold" Foreground="#FF7014" HorizontalAlignment="Right" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Str_Rgb_Brightness}" FontSize="11" Foreground="#C0FFFFFF" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="1" x:Name="BrightnessValText" Text="100%" FontSize="11" FontWeight="Bold" Foreground="#FF7014" HorizontalAlignment="Right" />
                         </Grid>
                         <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100" ValueChanged="BrightnessSlider_ValueChanged" />
                     </StackPanel>
 
                     <!-- Speed -->
-                    <StackPanel Grid.Row="0" Grid.Column="2">
+                    <StackPanel Grid.Column="2">
                         <Grid Margin="0,0,0,2">
-                            <TextBlock Text="Скорость эффекта" FontSize="11" Foreground="#C0FFFFFF" />
-                            <TextBlock x:Name="SpeedValText" Text="5 / 10" FontSize="11" FontWeight="Bold" Foreground="#FF7014" HorizontalAlignment="Right" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Str_Rgb_Speed}" FontSize="11" Foreground="#C0FFFFFF" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="1" x:Name="SpeedValText" Text="5 / 10" FontSize="11" FontWeight="Bold" Foreground="#FF7014" HorizontalAlignment="Right" />
                         </Grid>
                         <Slider x:Name="SpeedSlider" Minimum="1" Maximum="10" Value="5" ValueChanged="SpeedSlider_ValueChanged" />
-                    </StackPanel>
-
-                    <!-- Direction -->
-                    <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-                        <TextBlock Text="Направление анимации:" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Button x:Name="BtnDirLeft" Content="← Влево" Style="{StaticResource OptionButtonStyle}" Click="DirButton_Click" Tag="Active" Margin="0,0,6,0" Padding="10,4" />
-                        <Button x:Name="BtnDirRight" Content="Вправо →" Style="{StaticResource OptionButtonStyle}" Click="DirButton_Click" Padding="10,4" />
                     </StackPanel>
                 </Grid>
 
                 <!-- Section: Presets -->
-                <TextBlock Text="БЫСТРЫЕ ПРЕСЕТЫ" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Str_Rgb_PresetsHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" /><ColumnDefinition Width="5" />
@@ -473,38 +461,38 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Column="0" x:Name="BtnPresetRainbow" Style="{StaticResource PresetCardStyle}" Click="PresetRainbow_Click" ToolTip="Бегущая радужная волна всех цветов">
+                    <Button Grid.Column="0" x:Name="BtnPresetRainbow" Style="{StaticResource PresetCardStyle}" Click="PresetRainbow_Click" ToolTip="{DynamicResource Str_Rgb_PresetRainbowTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Color24" FontSize="14" Foreground="#FF00E5" HorizontalAlignment="Center" />
-                            <TextBlock Text="Радуга" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_PresetRainbow}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Column="2" Style="{StaticResource PresetCardStyle}" Click="PresetOffice_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Lightbulb24" FontSize="14" Foreground="#FFFFFFFF" HorizontalAlignment="Center" />
-                            <TextBlock Text="Офис" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_PresetOffice}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Column="4" Style="{StaticResource PresetCardStyle}" Click="PresetNight_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="WeatherMoon24" FontSize="14" Foreground="#FFA040" HorizontalAlignment="Center" />
-                            <TextBlock Text="Ночь" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_PresetNight}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Column="6" Style="{StaticResource PresetCardStyle}" Click="PresetCyber_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Flash24" FontSize="14" Foreground="#FF00AA" HorizontalAlignment="Center" />
-                            <TextBlock Text="Неон" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_PresetNeon}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Column="8" Style="{StaticResource PresetCardStyle}" Click="PresetOff_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Power24" FontSize="14" Foreground="#70FFFFFF" HorizontalAlignment="Center" />
-                            <TextBlock Text="Откл" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_Rgb_PresetOff}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </Grid>

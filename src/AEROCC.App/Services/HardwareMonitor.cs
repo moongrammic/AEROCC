@@ -53,16 +53,18 @@ public class HardwareMonitor : IDisposable
     public string GetManualStatusLabel(bool useArrowForFixed = false)
     {
         if (_activeEffectiveEcTier is null)
-            return FanProfileWriteFailed ? "Ошибка записи • ступень EC неизвестна" : "Ступень EC неизвестна";
+            return FanProfileWriteFailed
+                ? LocalizationService.Get("Str_Manual_ErrUnknown")
+                : LocalizationService.Get("Str_Manual_Unknown");
 
         if (_isDynamicCurveActive)
-            return $"Кривая • EC: {_activeEffectiveEcTier}";
+            return LocalizationService.Format("Str_Manual_CurveFmt", _activeEffectiveEcTier);
         if (_activeFixedSpeedPercent.HasValue)
         {
             string sep = useArrowForFixed ? "→" : "•";
-            return $"Фикс {_activeFixedSpeedPercent}% {sep} EC: {_activeEffectiveEcTier}";
+            return LocalizationService.Format("Str_Manual_FixedFmt", _activeFixedSpeedPercent, sep, _activeEffectiveEcTier);
         }
-        return $"Ручной • EC: {_activeEffectiveEcTier}";
+        return LocalizationService.Format("Str_Manual_GenericFmt", _activeEffectiveEcTier);
     }
 
     public event Action<HardwareStatus>? StatusUpdated;
@@ -652,17 +654,24 @@ public class HardwareMonitor : IDisposable
 
     public KeyboardBacklightStatus? GetBacklightStatus() => _directClient.Keyboard.GetBacklightStatus();
 
-    public async Task<bool> SetCustomRgbAsync(byte r, byte g, byte b, byte brightness = 100)
+    public async Task<bool> SetCustomRgbAsync(
+        byte r,
+        byte g,
+        byte b,
+        byte brightness = 100,
+        KeyboardEffect effect = KeyboardEffect.Static,
+        byte speed = 5,
+        byte direction = 1)
     {
         bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
-            var resp = await _ipcClient.SetCustomRgbAsync(r, g, b, brightness);
-            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.Keyboard.SetCustomColor(r, g, b, brightness);
+            var resp = await _ipcClient.SetCustomRgbAsync(r, g, b, brightness, effect, speed, direction);
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.Keyboard.SetCustomColor(r, g, b, brightness, effect, speed, direction);
         }
         else
         {
-            ok = _directClient.Keyboard.SetCustomColor(r, g, b, brightness);
+            ok = _directClient.Keyboard.SetCustomColor(r, g, b, brightness, effect, speed, direction);
         }
 
         if (ok)

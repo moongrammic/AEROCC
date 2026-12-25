@@ -378,11 +378,17 @@ public class AeroccIpcServer : IDisposable
                             byte.TryParse(parts[2], out byte b))
                         {
                             byte br = parts.Length > 3 && byte.TryParse(parts[3], out byte customBr) ? customBr : (byte)100;
-                            bool ok = _wmiClient.Keyboard.SetCustomColor(r, g, b, br);
+                            KeyboardEffect eff = parts.Length > 4 && byte.TryParse(parts[4], out byte effCode) && Enum.IsDefined(typeof(KeyboardEffect), effCode)
+                                ? (KeyboardEffect)effCode
+                                : KeyboardEffect.Static;
+                            byte spd = parts.Length > 5 && byte.TryParse(parts[5], out byte customSpd) ? customSpd : (byte)5;
+                            byte dir = parts.Length > 6 && byte.TryParse(parts[6], out byte customDir) ? customDir : (byte)1;
+
+                            bool ok = _wmiClient.Keyboard.SetCustomColor(r, g, b, br, eff, spd, dir);
                             return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                         }
                     }
-                    return new IpcResponse { Success = false, ErrorMessage = "Invalid RGB payload format (expected 'R,G,B' or 'R,G,B,Brightness')" };
+                    return new IpcResponse { Success = false, ErrorMessage = "Invalid RGB payload format (expected 'R,G,B[,Brightness,Effect,Speed,Direction]')" };
 
                 case IpcConstants.CmdSetGpuPowerMode:
                     if (int.TryParse(request.Payload, out int gpuMode) && Enum.IsDefined(typeof(AEROCC.Core.Gpu.GpuPowerMode), gpuMode))

@@ -42,28 +42,109 @@ public partial class FanCurveWindow : Window
         }
 
         _pendingPresetKey = _monitor.ActiveCurvePresetName;
-        if (_monitor.ActiveFixedSpeedPercent.HasValue && FixedSpeedSlider != null)
-        {
-            FixedSpeedSlider.Value = _monitor.ActiveFixedSpeedPercent.Value;
-        }
 
         Loaded += OnLoaded;
         _monitor.StatusUpdated += OnStatusUpdated;
         _monitor.FanProfileChanged += OnFanProfileChanged;
         _monitor.EffectiveEcTierChanged += OnEffectiveEcTierChanged;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
         Closed += OnClosed;
+    }
+
+    private void OnLanguageChanged(string lang)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (!_isLoaded) return;
+            UpdateLiveStatus(_monitor.LatestStatus);
+            UpdateProfileStatusUI(_monitor.CurrentFanProfile);
+            RedrawCurve();
+            if (ApplyCurveBtnText != null && ApplyCurveBtn?.IsEnabled == true)
+            {
+                ApplyCurveBtnText.Text = LocalizationService.Get("Str_FanCurve_Apply");
+            }
+        });
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _isLoaded = true;
         RebuildThumbs();
+        RedrawGridAndAxes();
         RedrawCurve();
         UpdateChips();
         UpdateLiveStatus(_monitor.LatestStatus);
         UpdateProfileStatusUI(_monitor.CurrentFanProfile);
         RestoreActivePresetHighlight();
-        UpdateFixedButtonText((byte)Math.Round(FixedSpeedSlider.Value));
+    }
+
+    private void ChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isLoaded) return;
+        RedrawGridAndAxes();
+        RedrawCurve();
+        UpdateLiveStatus(_monitor.LatestStatus);
+    }
+
+    private void RedrawGridAndAxes()
+    {
+        if (ChartCanvas == null || ChartCanvas.ActualWidth <= 0) return;
+
+        double w = ChartCanvas.ActualWidth;
+        double h = ChartCanvas.ActualHeight > 0 ? ChartCanvas.ActualHeight : 200;
+
+        Line?[] hLines = { HGrid0, HGrid1, HGrid2, HGrid3, HGrid4 };
+        for (int i = 0; i < hLines.Length; i++)
+        {
+            if (hLines[i] != null)
+            {
+                hLines[i]!.X1 = 0;
+                hLines[i]!.X2 = w;
+                double y = i * (h / 4.0);
+                hLines[i]!.Y1 = y;
+                hLines[i]!.Y2 = y;
+            }
+        }
+
+        Line?[] vLines = { VGrid1, VGrid2, VGrid3, VGrid4, VGrid5, VGrid6 };
+        for (int i = 0; i < vLines.Length; i++)
+        {
+            if (vLines[i] != null)
+            {
+                double x = (i + 1) * (w / 7.0);
+                vLines[i]!.X1 = x;
+                vLines[i]!.X2 = x;
+                vLines[i]!.Y1 = 0;
+                vLines[i]!.Y2 = h;
+            }
+        }
+
+        if (XAxisCanvas == null) return;
+        XAxisCanvas.Children.Clear();
+
+        for (int temp = 30; temp <= 100; temp += 10)
+        {
+            var tb = new TextBlock
+            {
+                Text = $"{temp}°C",
+                FontSize = 9.5,
+                Foreground = new SolidColorBrush(Color.FromArgb(112, 255, 255, 255))
+            };
+            tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double labelW = tb.DesiredSize.Width;
+
+            double x = (temp - 30.0) / 70.0 * w;
+            double left = temp switch
+            {
+                30 => 0,
+                100 => Math.Max(0, w - labelW),
+                _ => Math.Clamp(x - labelW / 2.0, 0, Math.Max(0, w - labelW))
+            };
+
+            Canvas.SetLeft(tb, left);
+            Canvas.SetTop(tb, 0);
+            XAxisCanvas.Children.Add(tb);
+        }
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -71,6 +152,7 @@ public partial class FanCurveWindow : Window
         _monitor.StatusUpdated -= OnStatusUpdated;
         _monitor.FanProfileChanged -= OnFanProfileChanged;
         _monitor.EffectiveEcTierChanged -= OnEffectiveEcTierChanged;
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
@@ -91,11 +173,11 @@ public partial class FanCurveWindow : Window
     {
         if (CurrentTempText != null)
         {
-            CurrentTempText.Text = status.CpuTemperature is int temp ? $"CPU: {temp} °C" : "CPU: Нет данных";
+            CurrentTempText.Text = status.CpuTemperature is int temp ? $"CPU: {temp} °C" : $"CPU: {LocalizationService.Get("Str_NoData")}";
         }
         if (CurrentRpmText != null)
         {
-            CurrentRpmText.Text = $"Fan1: {status.Fan1Rpm?.ToString() ?? "—"} • Fan2: {status.Fan2Rpm?.ToString() ?? "—"} RPM";
+            CurrentRpmText.Text = $"Fan: {status.Fan1Rpm?.ToString() ?? "—"} / {status.Fan2Rpm?.ToString() ?? "—"} RPM";
         }
 
         // Position live marker on the chart canvas
@@ -115,7 +197,13 @@ public partial class FanCurveWindow : Window
 
             Canvas.SetLeft(LiveTempMarker, Math.Clamp(x - 5, 0, w - 10));
             Canvas.SetTop(LiveTempMarker, Math.Clamp(y - 5, 0, Math.Max(0, h - 10)));
-            LiveTempMarker.ToolTip = $"Замер CPU: {cpuTemp} °C\nРасчетная цель кривой: {Math.Round(duty)}%\nТекущая ступень EC: {_monitor.ActiveEffectiveEcTier?.ToString() ?? "—"}\nФактические обороты: Fan 1 = {status.Fan1Rpm?.ToString() ?? "—"} RPM, Fan 2 = {status.Fan2Rpm?.ToString() ?? "—"} RPM";
+            LiveTempMarker.ToolTip = LocalizationService.Format(
+                "Str_FanCurve_LiveTipFmt",
+                cpuTemp,
+                Math.Round(duty),
+                _monitor.ActiveEffectiveEcTier?.ToString() ?? "—",
+                status.Fan1Rpm?.ToString() ?? "—",
+                status.Fan2Rpm?.ToString() ?? "—");
             LiveTempMarker.Visibility = Visibility.Visible;
         }
     }
@@ -145,7 +233,7 @@ public partial class FanCurveWindow : Window
                 BorderThickness = new Thickness(2),
                 Cursor = Cursors.SizeNS,
                 Tag = index,
-                ToolTip = $"Точка {index + 1}: {_points[index].Temp}°C → {_points[index].Duty}%"
+                ToolTip = LocalizationService.Format("Str_FanCurve_PointTipFmt", index + 1, _points[index].Temp, _points[index].Duty)
             };
 
             thumb.MouseLeftButtonDown += (s, e) =>
@@ -188,7 +276,7 @@ public partial class FanCurveWindow : Window
             {
                 Canvas.SetLeft(_thumbNodes[i], x - 8);
                 Canvas.SetTop(_thumbNodes[i], y - 8);
-                _thumbNodes[i].ToolTip = $"Точка {i + 1}: {_points[i].Temp}°C → {_points[i].Duty}%";
+                _thumbNodes[i].ToolTip = LocalizationService.Format("Str_FanCurve_PointTipFmt", i + 1, _points[i].Temp, _points[i].Duty);
             }
         }
 
@@ -223,14 +311,9 @@ public partial class FanCurveWindow : Window
         if (_monitor.CurrentFanProfile != FanProfile.Manual || !_monitor.IsDynamicCurveActive)
         {
             ClearPresetHighlight();
-            if (_monitor.ActiveFixedSpeedPercent.HasValue)
-            {
-                HighlightFixedTierButton(AEROCC.Core.Wmi.GigabyteWmiClient.MapFixedPercentToEcTier(_monitor.ActiveFixedSpeedPercent.Value));
-            }
             return;
         }
 
-        HighlightFixedTierButton(null);
         var btn = _monitor.ActiveCurvePresetName switch
         {
             "Silent" => BtnPresetSilent,
@@ -249,7 +332,9 @@ public partial class FanCurveWindow : Window
         if (_monitor.ActiveEffectiveEcTier is null)
         {
             bool failed = _monitor.FanProfileWriteFailed;
-            ProfileStatusBadge.Text = failed ? "Ошибка записи • ступень EC неизвестна" : "Ступень EC неизвестна";
+            ProfileStatusBadge.Text = failed
+                ? LocalizationService.Get("Str_FanCurve_EcErr")
+                : LocalizationService.Get("Str_FanCurve_EcUnknown");
             ProfileStatusBadge.Foreground = failed ? Brushes.LightCoral : Brushes.LightGray;
             if (ProfileBadgeBorder != null) ProfileBadgeBorder.Background = Brushes.Transparent;
             ClearPresetHighlight();
@@ -263,7 +348,7 @@ public partial class FanCurveWindow : Window
         }
         else
         {
-            ProfileStatusBadge.Text = $"Записан профиль EC: {profile}";
+            ProfileStatusBadge.Text = $"EC: {profile}";
             ProfileStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(80, 200, 255));
             if (ProfileBadgeBorder != null) ProfileBadgeBorder.Background = new SolidColorBrush(Color.FromArgb(30, 0, 150, 255));
             ClearPresetHighlight();
@@ -308,7 +393,7 @@ public partial class FanCurveWindow : Window
 
         if (ProfileStatusBadge != null)
         {
-            ProfileStatusBadge.Text = "Кривая изменена (нажмите Применить)";
+            ProfileStatusBadge.Text = LocalizationService.Get("Str_FanCurve_Modified");
             ProfileStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(255, 200, 80));
             if (ProfileBadgeBorder != null) ProfileBadgeBorder.Background = new SolidColorBrush(Color.FromArgb(40, 255, 200, 80));
         }
@@ -429,79 +514,6 @@ public partial class FanCurveWindow : Window
         UpdateChips();
     }
 
-    private void FixedSpeedSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        UpdateFixedButtonText((byte)Math.Round(FixedSpeedSlider.Value));
-    }
-
-    private void UpdateFixedButtonText(byte speed)
-    {
-        var tier = AEROCC.Core.Wmi.GigabyteWmiClient.MapFixedPercentToEcTier(speed);
-        if (FixedSpeedBtnText != null)
-        {
-            FixedSpeedBtnText.Text = $"Задать {speed}% ({tier})";
-        }
-        HighlightFixedTierButton(tier);
-    }
-
-    private void HighlightFixedTierButton(FanProfile? activeTier)
-    {
-        if (BtnTierEco != null) BtnTierEco.Tag = activeTier == FanProfile.Eco ? "Active" : null;
-        if (BtnTierNormal != null) BtnTierNormal.Tag = activeTier == FanProfile.Normal ? "Active" : null;
-        if (BtnTierGame != null) BtnTierGame.Tag = activeTier == FanProfile.Game ? "Active" : null;
-        if (BtnTierTurbo != null) BtnTierTurbo.Tag = activeTier == FanProfile.Turbo ? "Active" : null;
-    }
-
-    private async void FixedTierEco_Click(object sender, RoutedEventArgs e)
-    {
-        FixedSpeedSlider.Value = 25;
-        await ApplyFixedSpeedInternalAsync(25);
-    }
-
-    private async void FixedTierNormal_Click(object sender, RoutedEventArgs e)
-    {
-        FixedSpeedSlider.Value = 50;
-        await ApplyFixedSpeedInternalAsync(50);
-    }
-
-    private async void FixedTierGame_Click(object sender, RoutedEventArgs e)
-    {
-        FixedSpeedSlider.Value = 75;
-        await ApplyFixedSpeedInternalAsync(75);
-    }
-
-    private async void FixedTierTurbo_Click(object sender, RoutedEventArgs e)
-    {
-        FixedSpeedSlider.Value = 100;
-        await ApplyFixedSpeedInternalAsync(100);
-    }
-
-    private async void ApplyFixedSpeed_Click(object sender, RoutedEventArgs e)
-    {
-        byte speed = (byte)Math.Round(FixedSpeedSlider.Value);
-        await ApplyFixedSpeedInternalAsync(speed);
-    }
-
-    private async Task ApplyFixedSpeedInternalAsync(byte speed)
-    {
-        _pendingPresetKey = null;
-        ClearPresetHighlight();
-        if (ProfileStatusBadge != null)
-        {
-            ProfileStatusBadge.Text = $"Установка {speed}%...";
-            ProfileStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(255, 180, 0));
-        }
-        bool ok = await _monitor.SetFixedFanSpeedAsync(speed);
-        if (ProfileStatusBadge != null)
-        {
-            ProfileStatusBadge.Text = ok
-                ? _monitor.GetManualStatusLabel(useArrowForFixed: true)
-                : "Ошибка записи";
-            ProfileStatusBadge.Foreground = ok ? new SolidColorBrush(Color.FromRgb(0, 230, 118)) : new SolidColorBrush(Color.FromRgb(255, 80, 80));
-            if (ProfileBadgeBorder != null) ProfileBadgeBorder.Background = new SolidColorBrush(ok ? Color.FromArgb(40, 0, 230, 118) : Color.FromArgb(40, 255, 80, 80));
-        }
-    }
-
     private async void ApplyCurve_Click(object sender, RoutedEventArgs e)
     {
         await ExecuteApplyCurveAsync(_pendingPresetKey);
@@ -510,10 +522,10 @@ public partial class FanCurveWindow : Window
     private async Task ExecuteApplyCurveAsync(string? presetName = null)
     {
         if (ApplyCurveBtn != null) ApplyCurveBtn.IsEnabled = false;
-        if (ApplyCurveBtnText != null) ApplyCurveBtnText.Text = "Активация...";
+        if (ApplyCurveBtnText != null) ApplyCurveBtnText.Text = LocalizationService.Get("Str_FanCurve_Applying");
         if (ProfileStatusBadge != null)
         {
-            ProfileStatusBadge.Text = "Применение кривой...";
+            ProfileStatusBadge.Text = LocalizationService.Get("Str_FanCurve_ApplyingBadge");
             ProfileStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(255, 180, 0));
         }
 
@@ -521,13 +533,13 @@ public partial class FanCurveWindow : Window
         RestoreActivePresetHighlight();
 
         if (ApplyCurveBtn != null) ApplyCurveBtn.IsEnabled = true;
-        if (ApplyCurveBtnText != null) ApplyCurveBtnText.Text = "Применить кривую";
+        if (ApplyCurveBtnText != null) ApplyCurveBtnText.Text = LocalizationService.Get("Str_FanCurve_Apply");
 
         if (ProfileStatusBadge != null)
         {
             ProfileStatusBadge.Text = ok
                 ? _monitor.GetManualStatusLabel()
-                : "Ошибка применения";
+                : LocalizationService.Get("Str_FanCurve_ApplyErr");
             ProfileStatusBadge.Foreground = ok ? new SolidColorBrush(Color.FromRgb(0, 230, 118)) : new SolidColorBrush(Color.FromRgb(255, 80, 80));
             if (ProfileBadgeBorder != null) ProfileBadgeBorder.Background = new SolidColorBrush(ok ? Color.FromArgb(40, 0, 230, 118) : Color.FromArgb(40, 255, 80, 80));
         }

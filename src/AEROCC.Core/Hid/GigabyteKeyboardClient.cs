@@ -268,9 +268,10 @@ public class GigabyteKeyboardClient
                     stream.GetFeature(response);
 
                     byte br = (byte)Math.Clamp(response[5] * 2, 0, 100);
+                    byte uiSpeed = (byte)Math.Clamp(11 - response[4], 1, 10);
                     _lastBrightness = br;
                     _lastEffect = (KeyboardEffect)response[3];
-                    _lastSpeed = response[4];
+                    _lastSpeed = uiSpeed;
                     _lastColor = (KeyboardColor)response[6];
                     _lastDirection = response[7];
 
@@ -297,10 +298,17 @@ public class GigabyteKeyboardClient
     {
         lock (_lock)
         {
-            _lastEffect = effect;
+            // PID_8104 (IT8298) firmware supports patterns 1..5 (Static, Breathing, Wave/ColorCycle, Neon/RgbPulse, Sunset/CyclePulse).
+            KeyboardEffect hwEffect = effect is KeyboardEffect.Static or KeyboardEffect.Breathing or KeyboardEffect.Wave or KeyboardEffect.Neon or KeyboardEffect.Sunset
+                ? effect
+                : KeyboardEffect.Static;
+            byte clampedSpeed = (byte)Math.Clamp((int)speed, 1, 10);
+            byte hwSpeed = (byte)Math.Clamp(11 - clampedSpeed, 1, 10);
+
+            _lastEffect = hwEffect;
             _lastBrightness = brightnessPercent;
             _lastColor = color;
-            _lastSpeed = speed;
+            _lastSpeed = clampedSpeed;
             _lastDirection = direction;
 
             if (!TryOpenStream(out var stream) || stream == null) return false;
@@ -315,8 +323,8 @@ public class GigabyteKeyboardClient
                     report[0] = 0;
                     report[1] = 8; // 0x08 command: set light effect
                     report[2] = 0; // sync
-                    report[3] = (byte)effect;
-                    report[4] = speed;
+                    report[3] = (byte)hwEffect;
+                    report[4] = hwSpeed;
                     report[5] = hwBrightness;
                     report[6] = (byte)color;
                     report[7] = direction;
@@ -341,20 +349,36 @@ public class GigabyteKeyboardClient
 
     public bool SetBrightness(byte brightnessPercent)
     {
-        if (_lastEffect == KeyboardEffect.Custom && _lastCustomRgb is { } rgb)
+        if (_lastColor == KeyboardColor.Custom && _lastCustomRgb is { } rgb)
         {
-            return SetCustomColor(rgb.R, rgb.G, rgb.B, brightnessPercent);
+            return SetCustomColor(rgb.R, rgb.G, rgb.B, brightnessPercent, _lastEffect, _lastSpeed, _lastDirection);
         }
 
         return SetBacklight(_lastEffect, brightnessPercent, _lastColor, _lastSpeed, _lastDirection);
     }
 
-    public bool SetCustomColor(byte r, byte g, byte b, byte brightnessPercent = 100)
+    public bool SetCustomColor(
+        byte r,
+        byte g,
+        byte b,
+        byte brightnessPercent = 100,
+        KeyboardEffect effect = KeyboardEffect.Static,
+        byte speed = 5,
+        byte direction = 1)
     {
         lock (_lock)
         {
+            KeyboardEffect hwEffect = effect is KeyboardEffect.Static or KeyboardEffect.Breathing or KeyboardEffect.Wave or KeyboardEffect.Neon or KeyboardEffect.Sunset
+                ? effect
+                : KeyboardEffect.Static;
+            byte clampedSpeed = (byte)Math.Clamp((int)speed, 1, 10);
+            byte hwSpeed = (byte)Math.Clamp(11 - clampedSpeed, 1, 10);
+
             _lastBrightness = brightnessPercent;
-            _lastEffect = KeyboardEffect.Custom;
+            _lastEffect = hwEffect;
+            _lastColor = KeyboardColor.Custom;
+            _lastSpeed = clampedSpeed;
+            _lastDirection = direction;
             _lastCustomRgb = (r, g, b);
 
             if (!TryOpenStream(out var stream) || stream == null) return false;
@@ -363,12 +387,13 @@ public class GigabyteKeyboardClient
             {
                 try
                 {
-                    // 1. Send custom RGB color report (0x14 = 20)
+                    // 1. Write custom RGB color into slot 1 via command 0x14 (20)
+                    // Official Gigabyte RgbLaptop protocol for VID_0414 PID_8104: byte[3] = 1, [4]=R, [5]=G, [6]=B
                     byte[] report = new byte[9];
                     report[0] = 0;
                     report[1] = 20; // 0x14
                     report[2] = 0;
-                    report[3] = 0; // areaIndex: whole keyboard
+                    report[3] = 1;  // Custom color slot 1
                     report[4] = r;
                     report[5] = g;
                     report[6] = b;
@@ -379,26 +404,26 @@ public class GigabyteKeyboardClient
                     report[8] = (byte)(255 - sum);
 
                     stream.SetFeature(report);
-                    Thread.Sleep(50);
+                    Thread.Sleep(25);
 
-                    // 2. Set Light Effect to Custom (9) with target brightness
+                    // 2. Apply effect (1..5) with clr_idx = 9 (Custom RGB slot) via command 0x08
                     byte hwBrightness = (byte)Math.Clamp(brightnessPercent / 2, 0, 50);
                     byte[] effReport = new byte[9];
                     effReport[0] = 0;
                     effReport[1] = 8;
                     effReport[2] = 0;
-                    effReport[3] = (byte)KeyboardEffect.Custom;
-                    effReport[4] = 5;
+                    effReport[3] = (byte)hwEffect;
+                    effReport[4] = hwSpeed;
                     effReport[5] = hwBrightness;
-                    effReport[6] = 7;
-                    effReport[7] = 1;
+                    effReport[6] = (byte)KeyboardColor.Custom; // 9 = Custom RGB
+                    effReport[7] = direction;
 
                     byte effSum = 0;
                     for (int i = 1; i <= 7; i++) effSum += effReport[i];
                     effReport[8] = (byte)(255 - effSum);
 
                     stream.SetFeature(effReport);
-                    Thread.Sleep(50);
+                    Thread.Sleep(25);
                     return true;
                 }
                 catch (Exception ex)

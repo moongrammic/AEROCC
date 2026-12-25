@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="AERO Fan Curve Editor"
-        Width="460"
+        Width="510"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -74,8 +74,8 @@
                             <ui:SymbolIcon Symbol="WeatherBlowingSnow24" FontSize="18" Foreground="#00E676" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Кривая скорости вентиляторов" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
-                            <TextBlock Text="Программная кривая → 4 ступени EC (Eco / Normal / Game / Turbo)" FontSize="10.5" Foreground="#80FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_Title}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_Subtitle}" FontSize="10.5" Foreground="#80FFFFFF" />
                         </StackPanel>
                     </StackPanel>
 
@@ -93,14 +93,14 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                             <ui:SymbolIcon Symbol="Temperature24" FontSize="13" Foreground="#FF9933" Margin="0,0,4,0" />
-                            <TextBlock x:Name="CurrentTempText" Text="CPU: Нет данных" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,0,10,0" />
+                            <TextBlock x:Name="CurrentTempText" Text="CPU: —" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,0,12,0" />
                             <ui:SymbolIcon Symbol="SoundWaveCircle24" FontSize="13" Foreground="#00E676" Margin="0,0,4,0" />
-                            <TextBlock x:Name="CurrentRpmText" Text="Fan1: — • Fan2: — RPM" FontSize="12" Foreground="#C0FFFFFF" />
+                            <TextBlock x:Name="CurrentRpmText" Text="Fan: — / — RPM" FontSize="12" Foreground="#C0FFFFFF" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <Border Grid.Column="1" x:Name="ProfileBadgeBorder" Background="#2000E676" CornerRadius="4" Padding="6,2">
-                            <TextBlock x:Name="ProfileStatusBadge" Text="Ступень EC неизвестна" FontSize="10.5" FontWeight="SemiBold" Foreground="#00E676" />
+                        <Border Grid.Column="1" x:Name="ProfileBadgeBorder" Background="#2000E676" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                            <TextBlock x:Name="ProfileStatusBadge" Text="EC: —" FontSize="10.5" FontWeight="SemiBold" Foreground="#00E676" />
                         </Border>
                     </Grid>
                 </Border>
@@ -118,36 +118,37 @@
                             <RowDefinition Height="20" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="34" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
                         <!-- Y-Axis Labels (0% to 100%) -->
                         <Grid Grid.Row="0" Grid.Column="0">
-                            <TextBlock Text="100%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,0,4,0" />
-                            <TextBlock Text="75%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,45,4,0" />
-                            <TextBlock Text="50%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,95,4,0" />
-                            <TextBlock Text="25%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,145,4,0" />
-                            <TextBlock Text="0%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,4,0" />
+                            <TextBlock Text="100%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,0,6,0" />
+                            <TextBlock Text="75%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,45,6,0" />
+                            <TextBlock Text="50%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,95,6,0" />
+                            <TextBlock Text="25%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,145,6,0" />
+                            <TextBlock Text="0%" FontSize="9.5" Foreground="#70FFFFFF" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,6,0" />
                         </Grid>
 
                         <!-- Chart Canvas -->
                         <Canvas Grid.Row="0" Grid.Column="1" x:Name="ChartCanvas" ClipToBounds="False" Background="#05FFFFFF"
+                                SizeChanged="ChartCanvas_SizeChanged"
                                 MouseMove="ChartCanvas_MouseMove" MouseLeftButtonUp="ChartCanvas_MouseLeftButtonUp">
-                            <!-- Background Grid Lines -->
-                            <Line X1="0" Y1="0" X2="370" Y2="0" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="0" Y1="50" X2="370" Y2="50" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="0" Y1="100" X2="370" Y2="100" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="0" Y1="150" X2="370" Y2="150" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="0" Y1="200" X2="370" Y2="200" Stroke="#30FFFFFF" />
+                            <!-- Background Grid Lines (X coordinates updated dynamically in code-behind) -->
+                            <Line x:Name="HGrid0" X1="0" Y1="0" X2="400" Y2="0" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="HGrid1" X1="0" Y1="50" X2="400" Y2="50" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="HGrid2" X1="0" Y1="100" X2="400" Y2="100" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="HGrid3" X1="0" Y1="150" X2="400" Y2="150" Stroke="#15FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="HGrid4" X1="0" Y1="200" X2="400" Y2="200" Stroke="#30FFFFFF" />
 
-                            <!-- Vertical Temperature Lines -->
-                            <Line X1="53" Y1="0" X2="53" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="106" Y1="0" X2="106" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="159" Y1="0" X2="159" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="211" Y1="0" X2="211" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="264" Y1="0" X2="264" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
-                            <Line X1="317" Y1="0" X2="317" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <!-- Vertical Temperature Lines (40°C .. 90°C) -->
+                            <Line x:Name="VGrid1" X1="57" Y1="0" X2="57" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="VGrid2" X1="114" Y1="0" X2="114" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="VGrid3" X1="171" Y1="0" X2="171" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="VGrid4" X1="228" Y1="0" X2="228" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="VGrid5" X1="285" Y1="0" X2="285" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
+                            <Line x:Name="VGrid6" X1="342" Y1="0" X2="342" Y2="200" Stroke="#10FFFFFF" StrokeDashArray="2,4" />
 
                             <!-- Shaded Area Below Curve -->
                             <Polygon x:Name="CurveAreaPolygon" Fill="#2000E676" />
@@ -163,28 +164,19 @@
                             </Ellipse>
                         </Canvas>
 
-                        <!-- X-Axis Labels (30°C to 100°C) -->
-                        <Grid Grid.Row="1" Grid.Column="1" Margin="0,4,0,0">
-                            <TextBlock Text="30°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" />
-                            <TextBlock Text="40°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="48,0,0,0" />
-                            <TextBlock Text="50°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="101,0,0,0" />
-                            <TextBlock Text="60°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="154,0,0,0" />
-                            <TextBlock Text="70°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="206,0,0,0" />
-                            <TextBlock Text="80°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="259,0,0,0" />
-                            <TextBlock Text="90°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Left" Margin="312,0,0,0" />
-                            <TextBlock Text="100°C" FontSize="9.5" Foreground="#70FFFFFF" HorizontalAlignment="Right" />
-                        </Grid>
+                        <!-- X-Axis Labels (30°C to 100°C, positioned dynamically in code-behind to match grid lines) -->
+                        <Canvas Grid.Row="1" Grid.Column="1" x:Name="XAxisCanvas" Height="18" Margin="0,4,0,0" ClipToBounds="False" />
                     </Grid>
                 </Border>
 
                 <!-- Points Chip Summary -->
-                <TextBlock Text="КОНТРОЛЬНЫЕ ТОЧКИ КРИВОЙ (ТЕМПЕРАТУРА → ОБОРОТЫ)" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Str_FanCurve_PointsHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <WrapPanel x:Name="PointsChipsPanel" Margin="0,0,0,10" HorizontalAlignment="Center">
                     <!-- Populated in code behind with 8 chips: e.g. "40°C: 25%" -->
                 </WrapPanel>
 
                 <!-- Presets -->
-                <TextBlock Text="ПРЕСЕТЫ КРИВЫХ" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Str_FanCurve_PresetsHeader}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
@@ -193,89 +185,31 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Column="0" x:Name="BtnPresetSilent" Style="{StaticResource FanPresetButtonStyle}" Click="PresetSilent_Click" ToolTip="Тихий: шелест 15-20% при легкой нагрузке">
+                    <Button Grid.Column="0" x:Name="BtnPresetSilent" Style="{StaticResource FanPresetButtonStyle}" Click="PresetSilent_Click" ToolTip="{DynamicResource Str_FanCurve_PresetSilentTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="LeafTwo24" FontSize="14" Foreground="#69F0AE" HorizontalAlignment="Center" />
-                            <TextBlock Text="Тихий" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_PresetSilent}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="2" x:Name="BtnPresetBalanced" Style="{StaticResource FanPresetButtonStyle}" Click="PresetBalanced_Click" ToolTip="Сбалансированный: заводской комфорт">
+                    <Button Grid.Column="2" x:Name="BtnPresetBalanced" Style="{StaticResource FanPresetButtonStyle}" Click="PresetBalanced_Click" ToolTip="{DynamicResource Str_FanCurve_PresetBalancedTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="DeviceEq24" FontSize="14" Foreground="#40C4FF" HorizontalAlignment="Center" />
-                            <TextBlock Text="Баланс" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_PresetBalanced}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="4" x:Name="BtnPresetAggressive" Style="{StaticResource FanPresetButtonStyle}" Click="PresetAggressive_Click" ToolTip="Агрессивный: ранний выход на макс. обдув">
+                    <Button Grid.Column="4" x:Name="BtnPresetAggressive" Style="{StaticResource FanPresetButtonStyle}" Click="PresetAggressive_Click" ToolTip="{DynamicResource Str_FanCurve_PresetTurboTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Rocket24" FontSize="14" Foreground="#FF9100" HorizontalAlignment="Center" />
-                            <TextBlock Text="Турбо" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_PresetTurbo}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="6" x:Name="BtnPresetMax" Style="{StaticResource FanPresetButtonStyle}" Click="PresetMax_Click" ToolTip="Принудительный максимум: 100%">
+                    <Button Grid.Column="6" x:Name="BtnPresetMax" Style="{StaticResource FanPresetButtonStyle}" Click="PresetMax_Click" ToolTip="{DynamicResource Str_FanCurve_PresetMaxTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Warning24" FontSize="14" Foreground="#FF5252" HorizontalAlignment="Center" />
                             <TextBlock Text="100% Max" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <!-- Fixed Fan Speed Section -->
-                <TextBlock Text="ФИКСИРОВАННАЯ СКОРОСТЬ (АППАРАТНЫЕ СТУПЕНИ EC)" FontSize="9.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,4" />
-                <Grid Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Slider x:Name="FixedSpeedSlider" Minimum="20" Maximum="100" Value="60" SmallChange="5" LargeChange="10"
-                            ToolTip="На EG61VH выбирает аппаратную ступень EC: 20-30% Eco, 31-59% Normal, 60-89% Game, 90-100% Turbo Max"
-                            ValueChanged="FixedSpeedSlider_ValueChanged" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Click="ApplyFixedSpeed_Click"
-                            Background="#20FFFFFF" BorderBrush="#35FFFFFF" BorderThickness="1"
-                            Padding="10,4" Cursor="Hand" Margin="8,0,0,0" ToolTip="Применить выбранную ступень EC (Eco / Normal / Game / Turbo)">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Checkmark24" FontSize="12" Foreground="#00E676" Margin="0,0,4,0" />
-                            <TextBlock x:Name="FixedSpeedBtnText" Text="Задать 60% (Game)" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <!-- Quick 4 EC Hardware Tiers Selection -->
-                <Grid Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Button Grid.Column="0" x:Name="BtnTierEco" Style="{StaticResource FanPresetButtonStyle}" Click="FixedTierEco_Click" ToolTip="Ступень Eco (≤30%): тишина, остановка вентиляторов при низкой нагрузке">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Eco" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                            <TextBlock Text="25% • 0 RPM" FontSize="9" Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,1,0,0" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Grid.Column="2" x:Name="BtnTierNormal" Style="{StaticResource FanPresetButtonStyle}" Click="FixedTierNormal_Click" ToolTip="Ступень Normal (50%): заводской сбалансированный режим">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Normal" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                            <TextBlock Text="50% • Баланс" FontSize="9" Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,1,0,0" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Grid.Column="4" x:Name="BtnTierGame" Style="{StaticResource FanPresetButtonStyle}" Click="FixedTierGame_Click" ToolTip="Ступень Game (75%): повышенные обороты для охлаждения">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Game" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                            <TextBlock Text="75% • Игры" FontSize="9" Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,1,0,0" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Grid.Column="6" x:Name="BtnTierTurbo" Style="{StaticResource FanPresetButtonStyle}" Click="FixedTierTurbo_Click" ToolTip="Ступень Turbo (100%): принудительный 100% максимальный обдув">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Turbo" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                            <TextBlock Text="100% • Макс" FontSize="9" Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,1,0,0" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -292,7 +226,7 @@
                             Background="#00E676" BorderThickness="0" Padding="12,8" Cursor="Hand">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Save24" FontSize="14" Foreground="#FF102518" Margin="0,0,6,0" />
-                            <TextBlock x:Name="ApplyCurveBtnText" Text="Применить кривую" FontSize="12" FontWeight="Bold" Foreground="#FF102518" />
+                            <TextBlock x:Name="ApplyCurveBtnText" Text="{DynamicResource Str_FanCurve_Apply}" FontSize="12" FontWeight="Bold" Foreground="#FF102518" />
                         </StackPanel>
                     </Button>
 
@@ -300,7 +234,7 @@
                             Background="#18FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1" Padding="12,8" Cursor="Hand">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="ArrowCounterclockwise24" FontSize="14" Foreground="#E0FFFFFF" Margin="0,0,6,0" />
-                            <TextBlock Text="Сброс к стандарту" FontSize="12" FontWeight="SemiBold" Foreground="#E0FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_FanCurve_Reset}" FontSize="12" FontWeight="SemiBold" Foreground="#E0FFFFFF" />
                         </StackPanel>
                     </Button>
                 </Grid>

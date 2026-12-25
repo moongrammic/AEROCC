@@ -53,18 +53,18 @@ public class OsdService
         if (locked)
         {
             PostNotification(
-                "Клавиша Win",
-                "Заблокирована (Игровой режим)",
+                LocalizationService.Get("Str_Osd_WinKey"),
+                LocalizationService.Get("Str_Osd_WinLocked"),
                 SymbolRegular.LockClosed24,
-                Color.FromRgb(255, 170, 0)); // Amber
+                Color.FromRgb(255, 170, 0));
         }
         else
         {
             PostNotification(
-                "Клавиша Win",
-                "Разблокирована",
+                LocalizationService.Get("Str_Osd_WinKey"),
+                LocalizationService.Get("Str_Osd_WinUnlocked"),
                 SymbolRegular.LockOpen24,
-                Color.FromRgb(46, 229, 157)); // Emerald Green
+                Color.FromRgb(46, 229, 157));
         }
     }
 
@@ -73,18 +73,18 @@ public class OsdService
         if (locked)
         {
             PostNotification(
-                "Режим клавиш (Fn + Esc)",
-                "Мультимедиа (Громкость, яркость)",
+                LocalizationService.Get("Str_Osd_FnMode"),
+                LocalizationService.Get("Str_Osd_FnMedia"),
                 SymbolRegular.Speaker224,
-                Color.FromRgb(0, 210, 255)); // Cyan
+                Color.FromRgb(0, 210, 255));
         }
         else
         {
             PostNotification(
-                "Режим клавиш (Fn + Esc)",
-                "Стандартные F1–F12 (Обычный режим)",
+                LocalizationService.Get("Str_Osd_FnMode"),
+                LocalizationService.Get("Str_Osd_FnStandard"),
                 SymbolRegular.Keyboard24,
-                Color.FromRgb(46, 229, 157)); // Emerald Green
+                Color.FromRgb(46, 229, 157));
         }
     }
 
@@ -92,26 +92,30 @@ public class OsdService
     {
         var (name, color, symbol) = profile switch
         {
-            FanProfile.Eco => ("Eco (Тихий)", Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
-            FanProfile.Normal => ("Normal (Баланс)", Color.FromRgb(0, 180, 255), SymbolRegular.CheckmarkCircle24),
-            FanProfile.Game => ("Game (Игровой)", Color.FromRgb(255, 150, 0), SymbolRegular.Games24),
-            FanProfile.Turbo => ("Turbo (100% Обдув)", Color.FromRgb(255, 60, 60), SymbolRegular.WeatherBlowingSnow24),
+            FanProfile.Eco => (LocalizationService.Get("Str_Osd_FanEco"), Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
+            FanProfile.Normal => (LocalizationService.Get("Str_Osd_FanNormal"), Color.FromRgb(0, 180, 255), SymbolRegular.CheckmarkCircle24),
+            FanProfile.Game => (LocalizationService.Get("Str_Osd_FanGame"), Color.FromRgb(255, 150, 0), SymbolRegular.Games24),
+            FanProfile.Turbo => (LocalizationService.Get("Str_Osd_FanTurbo"), Color.FromRgb(255, 60, 60), SymbolRegular.WeatherBlowingSnow24),
             _ => (profile.ToString(), Color.FromRgb(200, 200, 200), SymbolRegular.Settings24)
         };
 
-        PostNotification("Профиль вентиляторов", name, symbol, color);
+        PostNotification(LocalizationService.Get("Str_Osd_FanTitle"), name, symbol, color);
     }
 
     public void ShowRefreshRate(int hz)
     {
         Color col = hz >= 120 ? Color.FromRgb(180, 100, 255) : Color.FromRgb(0, 200, 255);
-        PostNotification("Частота экрана", $"{hz} Гц", SymbolRegular.Desktop24, col);
+        PostNotification(
+            LocalizationService.Get("Str_Osd_RefreshTitle"),
+            LocalizationService.Format("Str_Osd_RefreshFmt", hz),
+            SymbolRegular.Desktop24,
+            col);
     }
 
     public void ShowBatteryLimit(int percent)
     {
         PostNotification(
-            "Порог заряда аккумулятора",
+            LocalizationService.Get("Str_Osd_BatteryTitle"),
             $"{percent}%",
             SymbolRegular.BatteryCharge24,
             Color.FromRgb(46, 229, 157));
@@ -119,12 +123,13 @@ public class OsdService
 
     public void ShowGpuMode(AEROCC.Core.Gpu.GpuPowerMode mode)
     {
-        var (title, desc, color, symbol) = mode switch
+        string title = LocalizationService.Get("Str_Osd_GpuTitle");
+        var (desc, color, symbol) = mode switch
         {
-            AEROCC.Core.Gpu.GpuPowerMode.Dynamic => ("Режим видеокарты", "Auto (Eco от батареи / Optimus от сети)", Color.FromRgb(0, 180, 255), SymbolRegular.ArrowSync24),
-            AEROCC.Core.Gpu.GpuPowerMode.Performance => ("Режим видеокарты", "Hybrid (NVIDIA Optimus)", Color.FromRgb(255, 120, 0), SymbolRegular.Flash24),
-            AEROCC.Core.Gpu.GpuPowerMode.Eco => ("Режим видеокарты", "Eco (Только iGPU / RTX отключена)", Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
-            _ => ("Режим видеокарты", mode.ToString(), Color.FromRgb(200, 200, 200), SymbolRegular.DeviceEq24)
+            AEROCC.Core.Gpu.GpuPowerMode.Dynamic => (LocalizationService.Get("Str_Osd_GpuAuto"), Color.FromRgb(0, 180, 255), SymbolRegular.ArrowSync24),
+            AEROCC.Core.Gpu.GpuPowerMode.Performance => (LocalizationService.Get("Str_Osd_GpuHybrid"), Color.FromRgb(255, 120, 0), SymbolRegular.Flash24),
+            AEROCC.Core.Gpu.GpuPowerMode.Eco => (LocalizationService.Get("Str_Osd_GpuEco"), Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
+            _ => (mode.ToString(), Color.FromRgb(200, 200, 200), SymbolRegular.DeviceEq24)
         };
 
         PostNotification(title, desc, symbol, color);
@@ -135,16 +140,16 @@ public class OsdService
         if (rtxEnabled)
         {
             PostNotification(
-                "GPU Auto • От сети",
-                "RTX включена (Hybrid / Optimus)",
+                LocalizationService.Get("Str_Osd_GpuAutoAcTitle"),
+                LocalizationService.Get("Str_Osd_GpuAutoAcDesc"),
                 SymbolRegular.Flash24,
                 Color.FromRgb(0, 180, 255));
         }
         else
         {
             PostNotification(
-                "GPU Auto • От батареи",
-                "RTX отключена (Режим Eco / iGPU)",
+                LocalizationService.Get("Str_Osd_GpuAutoBatTitle"),
+                LocalizationService.Get("Str_Osd_GpuAutoBatDesc"),
                 SymbolRegular.LeafOne24,
                 Color.FromRgb(46, 229, 157));
         }
@@ -155,18 +160,18 @@ public class OsdService
         if (enabled)
         {
             PostNotification(
-                "Сенсорная панель (Fn + F9)",
-                "Включена",
+                LocalizationService.Get("Str_Osd_TouchpadTitle"),
+                LocalizationService.Get("Str_Osd_TouchpadOn"),
                 SymbolRegular.Cursor24,
-                Color.FromRgb(46, 229, 157)); // Emerald Green
+                Color.FromRgb(46, 229, 157));
         }
         else
         {
             PostNotification(
-                "Сенсорная панель (Fn + F9)",
-                "Заблокирована",
+                LocalizationService.Get("Str_Osd_TouchpadTitle"),
+                LocalizationService.Get("Str_Osd_TouchpadOff"),
                 SymbolRegular.LockClosed24,
-                Color.FromRgb(255, 170, 0)); // Amber
+                Color.FromRgb(255, 170, 0));
         }
     }
 
@@ -175,18 +180,18 @@ public class OsdService
         if (enabled)
         {
             PostNotification(
-                "Режим полета (Fn + F10)",
-                "Включен (Беспроводные модули откл.)",
+                LocalizationService.Get("Str_Osd_AirplaneTitle"),
+                LocalizationService.Get("Str_Osd_AirplaneOn"),
                 SymbolRegular.Airplane24,
-                Color.FromRgb(255, 170, 0)); // Amber
+                Color.FromRgb(255, 170, 0));
         }
         else
         {
             PostNotification(
-                "Режим полета (Fn + F10)",
-                "Выключен (Связь активна)",
+                LocalizationService.Get("Str_Osd_AirplaneTitle"),
+                LocalizationService.Get("Str_Osd_AirplaneOff"),
                 SymbolRegular.AirplaneTakeOff24,
-                Color.FromRgb(46, 229, 157)); // Emerald Green
+                Color.FromRgb(46, 229, 157));
         }
     }
 
@@ -195,27 +200,27 @@ public class OsdService
         if (muted)
         {
             PostNotification(
-                "Микрофон (Fn + F4)",
-                "Выключен (Звук отключен)",
+                LocalizationService.Get("Str_Osd_MicTitle"),
+                LocalizationService.Get("Str_Osd_MicMuted"),
                 SymbolRegular.MicOff24,
-                Color.FromRgb(255, 70, 70)); // Red
+                Color.FromRgb(255, 70, 70));
         }
         else
         {
             PostNotification(
-                "Микрофон (Fn + F4)",
-                "Включен (Активен)",
+                LocalizationService.Get("Str_Osd_MicTitle"),
+                LocalizationService.Get("Str_Osd_MicActive"),
                 SymbolRegular.Mic24,
-                Color.FromRgb(46, 229, 157)); // Emerald Green
+                Color.FromRgb(46, 229, 157));
         }
     }
 
     public void ShowBacklight(int percent)
     {
         PostNotification(
-            "Подсветка клавиатуры (Fn + Space)",
-            percent > 0 ? $"{percent}%" : "Выключена (0%)",
+            LocalizationService.Get("Str_Osd_BacklightTitle"),
+            percent > 0 ? $"{percent}%" : LocalizationService.Get("Str_Osd_BacklightOff"),
             SymbolRegular.WeatherSunny24,
-            Color.FromRgb(0, 210, 255)); // Cyan
+            Color.FromRgb(0, 210, 255));
     }
 }

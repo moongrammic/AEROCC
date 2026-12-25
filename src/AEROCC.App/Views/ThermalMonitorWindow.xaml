@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="AERO Thermal and Power Telemetry"
-        Width="490"
+        Width="540"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -74,8 +74,8 @@
                             <ui:SymbolIcon Symbol="Pulse24" FontSize="18" Foreground="#00D4FF" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Тепловыделение и мощность" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
-                            <TextBlock Text="AMD APU + NVIDIA RTX • Живая телеметрия" FontSize="10.5" Foreground="#80FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_Title}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_Subtitle}" FontSize="10.5" Foreground="#80FFFFFF" />
                         </StackPanel>
                     </StackPanel>
 
@@ -154,8 +154,12 @@
                     <StackPanel>
                         <!-- Chart Legend & Title -->
                         <Grid Margin="0,0,0,6">
-                            <TextBlock x:Name="ChartHeaderTitle" Text="ДИНАМИКА ТЕМПЕРАТУР И МОЩНОСТИ" FontSize="10" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="ChartHeaderTitle" Text="{DynamicResource Str_Thermal_ChartTitle}" FontSize="10" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Border Width="8" Height="8" CornerRadius="4" Background="#FF9933" Margin="0,0,4,0" VerticalAlignment="Center" />
                                 <TextBlock Text="CPU °C" FontSize="10" Foreground="#C0FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
 
@@ -163,10 +167,10 @@
                                 <TextBlock Text="GPU °C" FontSize="10" Foreground="#C0FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
 
                                 <Border Width="8" Height="8" CornerRadius="4" Background="#00D4FF" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                <TextBlock Text="GPU Вт" FontSize="10" Foreground="#C0FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_Thermal_LegendGpuW}" FontSize="10" Foreground="#C0FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
 
                                 <Border Width="8" Height="8" CornerRadius="4" Background="#FFD740" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                <TextBlock Text="Σ Вт" FontSize="10" Foreground="#C0FFFFFF" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_Thermal_LegendTotalW}" FontSize="10" Foreground="#C0FFFFFF" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
 
@@ -219,7 +223,7 @@
                                 <Grid Grid.Row="1" Margin="0,4,0,0">
                                     <TextBlock x:Name="TimeStartLabel" Text="—" FontSize="8.5" Foreground="#60FFFFFF" HorizontalAlignment="Left" />
                                     <TextBlock x:Name="TimeMidLabel" Text="—" FontSize="8.5" Foreground="#60FFFFFF" HorizontalAlignment="Center" />
-                                    <TextBlock x:Name="TimeEndLabel" Text="Сейчас" FontSize="8.5" Foreground="#60FFFFFF" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TimeEndLabel" Text="{DynamicResource Str_Thermal_Now}" FontSize="8.5" Foreground="#60FFFFFF" HorizontalAlignment="Right" />
                                 </Grid>
                             </Grid>
 
@@ -236,7 +240,7 @@
                 </Border>
 
                 <!-- AMD APU Power Tuning (SPL, sPPT, fPPT) -->
-                <TextBlock Text="ЛИМИТЫ МОЩНОСТИ ПРОЦЕССОРА (AMD APU TDP)" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Str_Thermal_ApuSection}" FontSize="10.5" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,6" />
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
@@ -244,23 +248,23 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Column="0" x:Name="BtnApuEco" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuEco_Click" ToolTip="Эко: 28 Вт долговременная (тишина и автономность)">
+                    <Button Grid.Column="0" x:Name="BtnApuEco" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuEco_Click" ToolTip="{DynamicResource Str_Thermal_ApuEcoTip}">
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="🍃 Eco APU" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
                             <TextBlock Text="SPL 28W • fPPT 45W" FontSize="9.5" Foreground="#A0FFFFFF" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="2" x:Name="BtnApuBalanced" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuBalanced_Click" ToolTip="Баланс: 45 Вт долговременная (заводской стандарт)">
+                    <Button Grid.Column="2" x:Name="BtnApuBalanced" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuBalanced_Click" ToolTip="{DynamicResource Str_Thermal_ApuBalTip}">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="⚖️ Баланс" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_ApuBalName}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
                             <TextBlock Text="SPL 45W • fPPT 65W" FontSize="9.5" Foreground="#A0FFFFFF" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
 
-                    <Button Grid.Column="4" x:Name="BtnApuTurbo" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuTurbo_Click" ToolTip="Турбо: 65 Вт долговременная (максимум для компиляции и рендеринга)">
+                    <Button Grid.Column="4" x:Name="BtnApuTurbo" Style="{StaticResource ApuPresetButtonStyle}" Click="BtnApuTurbo_Click" ToolTip="{DynamicResource Str_Thermal_ApuTurboTip}">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="🚀 Турбо APU" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_ApuTurboName}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
                             <TextBlock Text="SPL 65W • fPPT 85W" FontSize="9.5" Foreground="#A0FFFFFF" HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
                     </Button>
@@ -280,8 +284,12 @@
 
                         <StackPanel Grid.Row="0" Grid.Column="0">
                             <Grid Margin="0,0,0,2">
-                                <TextBlock Text="Пользовательский лимит SPL (долговременный TDP)" FontSize="11" Foreground="#C0FFFFFF" />
-                                <TextBlock x:Name="SplValText" Text="45 Вт" FontSize="11" FontWeight="Bold" Foreground="#00D4FF" HorizontalAlignment="Right" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Str_Thermal_SplLabel}" FontSize="11" Foreground="#C0FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" x:Name="SplValText" Text="45 W" FontSize="11" FontWeight="Bold" Foreground="#00D4FF" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                             <Slider x:Name="SplSlider" Minimum="20" Maximum="80" Value="45" SmallChange="1" LargeChange="5"
                                     ValueChanged="SplSlider_ValueChanged" />
@@ -290,24 +298,24 @@
                         <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                             <Button Click="ApplySpl_Click"
                                     Background="#00D4FF" BorderThickness="0" Padding="10,6" Cursor="Hand" Margin="0,0,6,0">
-                                <TextBlock Text="Применить" FontSize="11" FontWeight="Bold" Foreground="#FF0A1C25" />
+                                <TextBlock Text="{DynamicResource Str_Thermal_Apply}" FontSize="11" FontWeight="Bold" Foreground="#FF0A1C25" />
                             </Button>
                             <Button x:Name="BtnApuReset" Click="ResetApu_Click"
                                     Background="#22FFFFFF" BorderThickness="1" BorderBrush="#35FFFFFF" Padding="8,6" Cursor="Hand"
-                                    ToolTip="Сбросить пользовательские лимиты APU и вернуть управление в EC/BIOS">
-                                <TextBlock Text="Сброс" FontSize="11" FontWeight="SemiBold" Foreground="#E0FFFFFF" />
+                                    ToolTip="{DynamicResource Str_Thermal_ResetTip}">
+                                <TextBlock Text="{DynamicResource Str_Thermal_Reset}" FontSize="11" FontWeight="SemiBold" Foreground="#E0FFFFFF" />
                             </Button>
                         </StackPanel>
 
                         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" x:Name="ApuStatusHintText"
-                                   Text="Автоматический расчёт: SPL = 45W, sPPT = 54W, fPPT = 65W (ACPI SetApuPower)"
+                                   Text="{DynamicResource Str_Thermal_HintAuto}"
                                    FontSize="10" Foreground="#80FFFFFF" Margin="0,4,0,0" />
                     </Grid>
                 </Border>
 
                 <!-- System Power Breakdown Card (CPU PKG, dGPU TGP, Battery, Total) -->
                 <Border Background="#12FFFFFF" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8"
-                        ToolTip="CPU PKG: Windows Kernel RAPL (EMI); dGPU TGP: NVIDIA NVML; Батарея: ACPI BatteryStatus. На батарее 'Всего' отражает полный расход всего ноутбука.">
+                        ToolTip="{DynamicResource Str_Thermal_PowerCardTip}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -327,7 +335,7 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="БАТАРЕЯ" FontSize="9.5" Foreground="#70FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_BatteryCard}" FontSize="9.5" Foreground="#70FFFFFF" />
                             <TextBlock x:Name="BatteryPowerText" Text="--" FontSize="11.5" FontWeight="SemiBold" Foreground="#E0FFFFFF" Margin="0,1,0,0" />
                         </StackPanel>
 
@@ -348,17 +356,17 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="ЧАСТОТА dGPU" FontSize="9.5" Foreground="#70FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_GpuClock}" FontSize="9.5" Foreground="#70FFFFFF" />
                             <TextBlock x:Name="GpuClockText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,1,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="ВИДЕОПАМЯТЬ VRAM" FontSize="9.5" Foreground="#70FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_GpuVram}" FontSize="9.5" Foreground="#70FFFFFF" />
                             <TextBlock x:Name="GpuVramText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,1,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="ЗАГРУЗКА dGPU" FontSize="9.5" Foreground="#70FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Thermal_GpuLoad}" FontSize="9.5" Foreground="#70FFFFFF" />
                             <TextBlock x:Name="GpuUsageText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#00E676" Margin="0,1,0,0" />
                         </StackPanel>
                     </Grid>

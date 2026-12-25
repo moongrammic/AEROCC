@@ -107,8 +107,22 @@ public class AeroccIpcClient
     public Task<IpcResponse> SetBacklightFullAsync(KeyboardEffect effect, byte brightness, KeyboardColor color, byte speed, byte direction, CancellationToken ct = default) =>
         SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetBacklightFull, Payload = $"{(byte)effect},{brightness},{(byte)color},{speed},{direction}" }, ct: ct);
 
-    public Task<IpcResponse> SetCustomRgbAsync(byte r, byte g, byte b, byte brightness = 100, CancellationToken ct = default) =>
-        SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetCustomRgb, Payload = $"{r},{g},{b},{brightness}" }, ct: ct);
+    public Task<IpcResponse> SetCustomRgbAsync(
+        byte r,
+        byte g,
+        byte b,
+        byte brightness = 100,
+        KeyboardEffect effect = KeyboardEffect.Static,
+        byte speed = 5,
+        byte direction = 1,
+        CancellationToken ct = default) =>
+        SendCommandAsync(
+            new IpcMessage
+            {
+                Command = IpcConstants.CmdSetCustomRgb,
+                Payload = $"{r},{g},{b},{brightness},{(byte)effect},{speed},{direction}"
+            },
+            ct: ct);
 
     public Task<IpcResponse> SetGpuPowerModeAsync(AEROCC.Core.Gpu.GpuPowerMode mode, CancellationToken ct = default) =>
         SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetGpuPowerMode, Payload = ((int)mode).ToString() }, timeoutMs: 22000, ct: ct);

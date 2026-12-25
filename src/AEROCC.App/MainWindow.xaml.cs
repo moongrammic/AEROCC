@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         _monitor.StatusUpdated += OnStatusUpdated;
         _monitor.FanProfileChanged += OnFanProfileChanged;
         _monitor.EffectiveEcTierChanged += OnEffectiveEcTierChanged;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
 
         // Initialize tray icon
         _trayIcon.Initialize();
@@ -127,7 +128,7 @@ public partial class MainWindow : Window
                     {
                         if (GpuTempText != null)
                         {
-                            GpuTempText.Text = status.Gpu.Temperature.HasValue ? $"{status.Gpu.Temperature.Value} °C" : "Активна";
+                            GpuTempText.Text = status.Gpu.Temperature.HasValue ? $"{status.Gpu.Temperature.Value} °C" : LocalizationService.Get("Str_Gpu_Active");
                             GpuTempText.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                         }
                         if (GpuDetailText != null)
@@ -139,7 +140,7 @@ public partial class MainWindow : Window
                         }
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = "Активна";
+                            GpuBadgeText.Text = LocalizationService.Get("Str_Gpu_Active");
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                         }
                     }
@@ -147,18 +148,20 @@ public partial class MainWindow : Window
                     {
                         if (GpuTempText != null)
                         {
-                            GpuTempText.Text = "Спит";
+                            GpuTempText.Text = LocalizationService.Get("Str_Gpu_Sleeping");
                             GpuTempText.Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255));
                         }
                         if (GpuDetailText != null)
                         {
                             GpuDetailText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic
-                                ? "Auto Optimus (RTX спит)"
-                                : "Optimus Спящий (D3)";
+                                ? LocalizationService.Get("Str_Gpu_AutoOptimusSleep")
+                                : LocalizationService.Get("Str_Gpu_OptimusSleep");
                         }
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic ? "Auto • Сон" : "Optimus • Сон";
+                            GpuBadgeText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic
+                                ? LocalizationService.Get("Str_Gpu_Badge_AutoSleep")
+                                : LocalizationService.Get("Str_Gpu_Badge_OptimusSleep");
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(0, 180, 255));
                         }
                     }
@@ -166,14 +169,14 @@ public partial class MainWindow : Window
                     {
                         if (GpuTempText != null)
                         {
-                            GpuTempText.Text = "Откл";
+                            GpuTempText.Text = LocalizationService.Get("Str_Gpu_Off");
                             GpuTempText.Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255));
                         }
                         if (GpuDetailText != null)
                         {
                             GpuDetailText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic
-                                ? "Auto Eco от батареи (iGPU)"
-                                : "Только iGPU (RTX отключена)";
+                                ? LocalizationService.Get("Str_Gpu_AutoEcoBattery")
+                                : LocalizationService.Get("Str_Gpu_EcoIgpuOnly");
                         }
                         if (GpuBadgeText != null)
                         {
@@ -182,7 +185,7 @@ public partial class MainWindow : Window
                         }
                     }
 
-                    // Ground-truth dGPU Only detection: true when active display is driven exclusively by NVIDIA
+                    // Ground-truth dGPU Only / disabled iGPU detection
                     bool isDiscreteOnly = status.Gpu.IsDisplayOnNvidiaOnly;
 
                     if (GpuModeButtonsGrid != null)
@@ -195,7 +198,7 @@ public partial class MainWindow : Window
                     {
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = "Переключение...";
+                            GpuBadgeText.Text = LocalizationService.Get("Str_Gpu_Switching");
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 190, 64));
                         }
                     }
@@ -203,7 +206,7 @@ public partial class MainWindow : Window
                     {
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = "dGPU Only";
+                            GpuBadgeText.Text = LocalizationService.Get("Str_Gpu_IgpuDisabledBadge");
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 160, 64));
                         }
                     }
@@ -218,8 +221,10 @@ public partial class MainWindow : Window
                 var power = PowerManager.GetPowerInfo();
                 if (PowerInfoText != null)
                 {
-                    string acLabel = power.LineStatus == AEROCC.Core.Display.PowerLineStatus.Online ? "AC" : "Батарея";
-                    PowerInfoText.Text = $"⚡ {acLabel} {power.BatteryPercent}% • Лимит {status.BatteryChargeLimit}%";
+                    string acLabel = power.LineStatus == AEROCC.Core.Display.PowerLineStatus.Online
+                        ? LocalizationService.Get("Str_Power_LineAc")
+                        : LocalizationService.Get("Str_Power_LineBattery");
+                    PowerInfoText.Text = LocalizationService.Format("Str_Power_InfoFmt", acLabel, power.BatteryPercent, status.BatteryChargeLimit);
                 }
 
                 if (SystemPowerDetailText != null)
@@ -232,17 +237,19 @@ public partial class MainWindow : Window
 
                     if (status.BatteryDischargeWatts is > 0)
                     {
-                        SystemPowerDetailText.Text = $"🔋 Ноутбук: {status.BatteryDischargeWatts.Value:F1} Вт (CPU {cpuStr} + GPU {gpuStr})";
+                        SystemPowerDetailText.Text = LocalizationService.Format("Str_Power_LaptopFmt", status.BatteryDischargeWatts.Value, cpuStr, gpuStr);
                     }
                     else if (status.CpuPowerWatts.HasValue || gpuActive)
                     {
                         double sumW = Math.Round(cpuW + gpuW, 1);
-                        string chg = status.BatteryChargeWatts is > 0 ? $" • Заряд +{status.BatteryChargeWatts.Value:F1} Вт" : "";
-                        SystemPowerDetailText.Text = $"📊 CPU+GPU: {sumW:F1} Вт ({cpuStr} + {gpuStr}){chg}";
+                        string chg = status.BatteryChargeWatts is > 0
+                            ? LocalizationService.Format("Str_Power_ChargeFmt", status.BatteryChargeWatts.Value)
+                            : "";
+                        SystemPowerDetailText.Text = LocalizationService.Format("Str_Power_CpuGpuFmt", sumW, cpuStr, gpuStr, chg);
                     }
                     else
                     {
-                        SystemPowerDetailText.Text = "📊 Мощность: --";
+                        SystemPowerDetailText.Text = LocalizationService.Get("Str_Power_Unknown");
                     }
                 }
 
@@ -262,7 +269,9 @@ public partial class MainWindow : Window
                 }
                 if (EnergySaverBadgeText != null)
                 {
-                    EnergySaverBadgeText.Text = status.IsEnergySaverEnabled ? "Вкл" : "Выкл";
+                    EnergySaverBadgeText.Text = status.IsEnergySaverEnabled
+                        ? LocalizationService.Get("Str_State_On")
+                        : LocalizationService.Get("Str_State_Off");
                     EnergySaverBadgeText.Foreground = status.IsEnergySaverEnabled
                         ? new SolidColorBrush(Color.FromRgb(0, 230, 118))
                         : new SolidColorBrush(Color.FromArgb(144, 255, 255, 255));
@@ -302,17 +311,17 @@ public partial class MainWindow : Window
                     if (_monitor.IsIpcConnected)
                     {
                         IpcIndicator.Fill = new SolidColorBrush(Color.FromRgb(0, 230, 118));
-                        IpcStatusText.Text = "Служба активна (IPC)";
+                        IpcStatusText.Text = LocalizationService.Get("Str_Ipc_Active");
                     }
                     else if (AEROCC.Core.Wmi.GigabyteWmiClient.IsAdministrator())
                     {
                         IpcIndicator.Fill = new SolidColorBrush(Color.FromRgb(255, 170, 0));
-                        IpcStatusText.Text = "Прямой доступ к ядру";
+                        IpcStatusText.Text = LocalizationService.Get("Str_Ipc_Direct");
                     }
                     else
                     {
                         IpcIndicator.Fill = new SolidColorBrush(Color.FromRgb(255, 75, 75));
-                        IpcStatusText.Text = "Требуются права Администратора для WMI";
+                        IpcStatusText.Text = LocalizationService.Get("Str_Ipc_NeedAdmin");
                     }
                 }
 
@@ -360,7 +369,7 @@ public partial class MainWindow : Window
         {
             var menu = new ContextMenu();
 
-            var openItem = new System.Windows.Controls.MenuItem { Header = "Открыть AEROCC" };
+            var openItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_Open") };
             openItem.Click += (s, e) =>
             {
                 PositionNearTray();
@@ -372,19 +381,19 @@ public partial class MainWindow : Window
 
             menu.Items.Add(new Separator());
 
-            var ecoItem = new System.Windows.Controls.MenuItem { Header = "Режим: Eco" };
+            var ecoItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Format("Str_Tray_ModeFmt", "Eco") };
             ecoItem.Click += async (s, e) => await SafeExecute(() => _monitor.SetFanProfileAsync(FanProfile.Eco));
             menu.Items.Add(ecoItem);
 
-            var normItem = new System.Windows.Controls.MenuItem { Header = "Режим: Normal" };
+            var normItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Format("Str_Tray_ModeFmt", "Normal") };
             normItem.Click += async (s, e) => await SafeExecute(() => _monitor.SetFanProfileAsync(FanProfile.Normal));
             menu.Items.Add(normItem);
 
-            var gameItem = new System.Windows.Controls.MenuItem { Header = "Режим: Game" };
+            var gameItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Format("Str_Tray_ModeFmt", "Game") };
             gameItem.Click += async (s, e) => await SafeExecute(() => _monitor.SetFanProfileAsync(FanProfile.Game));
             menu.Items.Add(gameItem);
 
-            var turboItem = new System.Windows.Controls.MenuItem { Header = "Режим: Turbo" };
+            var turboItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Format("Str_Tray_ModeFmt", "Turbo") };
             turboItem.Click += async (s, e) => await SafeExecute(() => _monitor.SetFanProfileAsync(FanProfile.Turbo));
             menu.Items.Add(turboItem);
 
@@ -392,7 +401,7 @@ public partial class MainWindow : Window
 
             var energySaverItem = new System.Windows.Controls.MenuItem
             {
-                Header = "Энергосбережение Windows",
+                Header = LocalizationService.Get("Str_EnergySaver_Title"),
                 IsCheckable = true
             };
             energySaverItem.Click += async (s, e) => await SafeExecute(() => _monitor.SetEnergySaverAsync(energySaverItem.IsChecked));
@@ -401,11 +410,11 @@ public partial class MainWindow : Window
 
             menu.Items.Add(new Separator());
 
-            var hz60 = new System.Windows.Controls.MenuItem { Header = "Экран: 60 Гц" };
+            var hz60 = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_Refresh60") };
             hz60.Click += async (s, e) => await SafeExecute(() => _monitor.SetRefreshRateAsync(60));
             menu.Items.Add(hz60);
 
-            var hz165 = new System.Windows.Controls.MenuItem { Header = "Экран: 165 Гц" };
+            var hz165 = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_Refresh165") };
             hz165.Click += async (s, e) => await SafeExecute(() => _monitor.SetRefreshRateAsync(165));
             menu.Items.Add(hz165);
 
@@ -414,29 +423,33 @@ public partial class MainWindow : Window
             bool isDiscreteOnly = _monitor.LatestStatus.Gpu?.IsDisplayOnNvidiaOnly == true;
             if (isDiscreteOnly)
             {
-                var discreteInfo = new System.Windows.Controls.MenuItem { Header = "GPU: Дискретная (dGPU Only)", IsEnabled = false };
+                var discreteInfo = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_GpuDisabled"), IsEnabled = false };
                 menu.Items.Add(discreteInfo);
             }
             else
             {
-                var gpuDynamic = new System.Windows.Controls.MenuItem { Header = "GPU: Auto (Eco от батареи)" };
+                var gpuDynamic = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_GpuAuto") };
                 gpuDynamic.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Dynamic));
                 menu.Items.Add(gpuDynamic);
 
-                var gpuPerf = new System.Windows.Controls.MenuItem { Header = "GPU: Hybrid (Optimus)" };
+                var gpuPerf = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_GpuHybrid") };
                 gpuPerf.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Performance));
                 menu.Items.Add(gpuPerf);
 
-                var gpuEco = new System.Windows.Controls.MenuItem { Header = "GPU: Eco (Только iGPU)" };
+                var gpuEco = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_GpuEco") };
                 gpuEco.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Eco));
                 menu.Items.Add(gpuEco);
             }
 
             menu.Items.Add(new Separator());
 
+            var langItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Tray_Language") };
+            langItem.Click += (s, e) => LocalizationService.ToggleLanguage();
+            menu.Items.Add(langItem);
+
             var autostartItem = new System.Windows.Controls.MenuItem
             {
-                Header = "Автозапуск при старте Windows",
+                Header = LocalizationService.Get("Str_Tray_Autostart"),
                 IsCheckable = true
             };
             autostartItem.Click += (s, e) =>
@@ -452,7 +465,7 @@ public partial class MainWindow : Window
 
             menu.Items.Add(new Separator());
 
-            var exitItem = new System.Windows.Controls.MenuItem { Header = "Выход" };
+            var exitItem = new System.Windows.Controls.MenuItem { Header = LocalizationService.Get("Str_Btn_Quit") };
             exitItem.Click += (s, e) => QuitApplication();
             menu.Items.Add(exitItem);
 
@@ -598,6 +611,20 @@ public partial class MainWindow : Window
         {
             Hide();
         }
+    }
+
+    private void ToggleLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        LocalizationService.ToggleLanguage();
+    }
+
+    private void OnLanguageChanged(string lang)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            OnStatusUpdated(_monitor.LatestStatus);
+            UpdateFnLockUI(_monitor.LatestStatus.FnKeyLocked ?? (FnLockToggle?.IsChecked ?? false));
+        });
     }
 
     private void PinButton_Click(object sender, RoutedEventArgs e)
@@ -815,7 +842,7 @@ public partial class MainWindow : Window
         if (GpuModeButtonsGrid != null) GpuModeButtonsGrid.IsEnabled = false;
         if (GpuBadgeText != null)
         {
-            GpuBadgeText.Text = "Переключение...";
+            GpuBadgeText.Text = LocalizationService.Get("Str_Gpu_Switching");
             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 190, 64));
         }
 
@@ -942,8 +969,8 @@ public partial class MainWindow : Window
         if (FnLockLabel != null)
         {
             FnLockLabel.Text = locked
-                ? "Режим F1–F12: Мультимедиа (Fn Lock)"
-                : "Режим F1–F12: Стандартные";
+                ? LocalizationService.Get("Str_FnLock_Media")
+                : LocalizationService.Get("Str_FnLock_Standard");
         }
         if (FnLockIcon != null)
         {

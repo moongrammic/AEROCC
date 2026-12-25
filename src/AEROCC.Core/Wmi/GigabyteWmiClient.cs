@@ -659,11 +659,11 @@ public class GigabyteWmiClient : IDisposable
 
     private bool TryPowerOffDgpuCore()
     {
-        // Hard safety guard: never power off dGPU if NVIDIA is driving the internal panel (dGPU Only)
-        // or an external HDMI/USB-C monitor.
-        if (_gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true))
+        // Hard safety guard: never power off dGPU if NVIDIA is driving any active display
+        // OR if the integrated GPU is disabled (BIOS dGPU Only or disabled in Device Manager).
+        if (_gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true) || _gpu.CheckIsDisplayOnNvidiaOnly(forceRefresh: false))
         {
-            LogDebug("[GPU Safety] Blocked dGPU power-off: NVIDIA is currently driving an active display.");
+            LogDebug("[GPU Safety] Blocked dGPU power-off: integrated GPU is disabled or NVIDIA is driving an active display.");
             return false;
         }
 
@@ -744,11 +744,11 @@ public class GigabyteWmiClient : IDisposable
 
             if (mode == GpuPowerMode.Dynamic)
             {
-                // Auto mode: Eco (dGPU off) on Battery when safe, Hybrid/Optimus (dGPU on) on AC or when external display is on NVIDIA.
+                // Auto mode: Eco (dGPU off) on Battery when safe, Hybrid/Optimus (dGPU on) on AC or when iGPU is disabled / external display is on NVIDIA.
                 bool isOnBattery = PowerManager.GetPowerInfo().LineStatus == PowerLineStatus.Offline;
-                bool nvidiaHasDisplay = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true);
+                bool blockOff = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true) || _gpu.CheckIsDisplayOnNvidiaOnly(forceRefresh: false);
 
-                bool ok = (isOnBattery && !nvidiaHasDisplay)
+                bool ok = (isOnBattery && !blockOff)
                     ? TryPowerOffDgpuCore()
                     : TryPowerOnDgpuCore();
 
@@ -808,10 +808,10 @@ public class GigabyteWmiClient : IDisposable
             }
 
             bool isOnBattery = lineStatus == PowerLineStatus.Offline;
-            bool nvidiaHasDisplay = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true);
+            bool blockOff = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true) || _gpu.CheckIsDisplayOnNvidiaOnly(forceRefresh: false);
             var (isPresent, _, _) = _gpu.CheckNvidiaDgpuState();
 
-            if (isOnBattery && !nvidiaHasDisplay && isPresent)
+            if (isOnBattery && !blockOff && isPresent)
             {
                 LogDebug("[GPU Auto] Battery detected -> powering off RTX (Eco).");
                 bool ok = TryPowerOffDgpuCore();
@@ -819,7 +819,7 @@ public class GigabyteWmiClient : IDisposable
                 return ok;
             }
 
-            if ((!isOnBattery || nvidiaHasDisplay) && !isPresent)
+            if ((!isOnBattery || blockOff) && !isPresent)
             {
                 LogDebug("[GPU Auto] AC power or external NVIDIA display detected -> powering on RTX (Hybrid).");
                 bool ok = TryPowerOnDgpuCore();

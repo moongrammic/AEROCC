@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="AEROCC - Control Center"
         Icon="Assets/app.ico"
-        Width="390"
+        Width="420"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -139,19 +139,26 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Language Switcher (RU / EN) -->
+                        <Button x:Name="BtnToggleLang" Click="ToggleLanguage_Click"
+                                Content="{DynamicResource Str_LangCode}"
+                                ToolTip="{DynamicResource Str_LangTooltip}"
+                                Background="#1CFFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1"
+                                Foreground="#E0FFFFFF" FontSize="10" FontWeight="Bold"
+                                Padding="6,2" Margin="0,0,4,0" Cursor="Hand" VerticalAlignment="Center" />
                         <!-- Backlight Studio Button -->
                         <Button x:Name="BtnOpenBacklight" Click="OpenBacklightStudio_Click"
-                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="Студия подсветки (RGB Studio)">
+                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="{DynamicResource Str_Tip_BacklightStudio}">
                             <ui:SymbolIcon Symbol="Color24" FontSize="15" Foreground="#FF7014" />
                         </Button>
                         <!-- Fan Curve Button -->
                         <Button x:Name="BtnOpenFanCurve" Click="OpenFanCurve_Click"
-                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="Кривая скорости вентиляторов">
+                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="{DynamicResource Str_Tip_FanCurve}">
                             <ui:SymbolIcon Symbol="WeatherBlowingSnow24" FontSize="15" Foreground="#00E676" />
                         </Button>
                         <!-- Thermal Monitor Button -->
                         <Button x:Name="BtnOpenThermal" Click="OpenThermalMonitor_Click"
-                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="Тепловыделение и мощность">
+                                Background="Transparent" BorderThickness="0" Padding="5,4" Cursor="Hand" ToolTip="{DynamicResource Str_Tip_ThermalMonitor}">
                             <ui:SymbolIcon Symbol="Pulse24" FontSize="15" Foreground="#00D4FF" />
                         </Button>
                         <!-- Pin button -->
@@ -169,11 +176,11 @@
 
                 <!-- Telemetry Cards (CPU, GPU, Fans) -->
                 <Grid Margin="2,0,2,6">
-                    <TextBlock Text="ТЕЛЕМЕТРИЯ СИСТЕМЫ" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
-                    <Button Click="OpenThermalMonitor_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="Подробный мониторинг мощности и температур">
+                    <TextBlock Text="{DynamicResource Str_Section_Telemetry}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
+                    <Button Click="OpenThermalMonitor_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="{DynamicResource Str_Tip_TdpCharts}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Pulse24" FontSize="11" Foreground="#00D4FF" Margin="0,0,4,0" />
-                            <TextBlock Text="Графики TDP ↗" FontSize="10.5" Foreground="#E0FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Btn_TdpCharts}" FontSize="10.5" Foreground="#E0FFFFFF" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -243,11 +250,11 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="PowerInfoText" Text="⚡ Питание: --" FontSize="11" Foreground="#70FFFFFF" VerticalAlignment="Center" />
+                    <TextBlock x:Name="PowerInfoText" Text="{DynamicResource Str_Power_Default}" FontSize="11" Foreground="#70FFFFFF" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" x:Name="GpuDetailText" Text="dGPU: --" FontSize="11" Foreground="#70FFFFFF" VerticalAlignment="Center" />
                 </Grid>
-                <TextBlock x:Name="SystemPowerDetailText" Text="📊 Мощность: --" FontSize="10.5" Foreground="#A0FFD740" Margin="2,0,2,8"
-                           ToolTip="CPU PKG (Windows RAPL EMI) + dGPU TGP (NVML). При работе от батареи отображается полный расход ноутбука." />
+                <TextBlock x:Name="SystemPowerDetailText" Text="{DynamicResource Str_Power_Unknown}" FontSize="10.5" Foreground="#A0FFD740" Margin="2,0,2,8"
+                           ToolTip="{DynamicResource Str_Power_Tooltip}" />
 
                 <!-- Section: GPU Power Mode (PowerGear) -->
                 <Grid Margin="0,0,0,5">
@@ -255,7 +262,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="РЕЖИМ ВИДЕОКАРТЫ (POWERGEAR)" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Str_Section_Gpu}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
                     <Border Grid.Column="1" x:Name="GpuBadge" Background="#18FFFFFF" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
                         <TextBlock x:Name="GpuBadgeText" Text="Optimus" FontSize="10" Foreground="#00E676" />
                     </Border>
@@ -268,12 +275,12 @@
                         <ColumnDefinition Width="4" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" x:Name="BtnGpuDynamic" Content="Auto" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuDynamic_Click" ToolTip="Авто: от сети RTX включена (Optimus), от батареи отключается (Eco)" />
-                    <Button Grid.Column="2" x:Name="BtnGpuPerformance" Content="Hybrid" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuPerformance_Click" ToolTip="NVIDIA Optimus: RTX всегда доступна, спит в простое и включается в играх" />
-                    <Button Grid.Column="4" x:Name="BtnGpuEco" Content="Eco (iGPU)" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuEco_Click" ToolTip="Отключение питания RTX через ACPI для максимальной автономности" />
+                    <Button Grid.Column="0" x:Name="BtnGpuDynamic" Content="Auto" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuDynamic_Click" ToolTip="{DynamicResource Str_Gpu_Tip_Auto}" />
+                    <Button Grid.Column="2" x:Name="BtnGpuPerformance" Content="Hybrid" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuPerformance_Click" ToolTip="{DynamicResource Str_Gpu_Tip_Hybrid}" />
+                    <Button Grid.Column="4" x:Name="BtnGpuEco" Content="Eco (iGPU)" Style="{StaticResource SegmentButtonStyle}" Click="BtnGpuEco_Click" ToolTip="{DynamicResource Str_Gpu_Tip_Eco}" />
                 </Grid>
 
-                <!-- Shown instead of PowerGear buttons when display is driven exclusively by NVIDIA (dGPU Only) -->
+                <!-- Shown instead of PowerGear buttons when integrated GPU is disabled (BIOS dGPU Only or Device Manager) -->
                 <Border x:Name="DiscreteOnlyPanel"
                         Visibility="Collapsed"
                         Background="#18FF7014"
@@ -283,23 +290,23 @@
                         Padding="12,8"
                         Margin="0,0,0,10">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Включена дискретная графика (dGPU Only)" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
-                        <TextBlock Text="Экран подключён напрямую к RTX • режим Eco отключён для защиты изображения" FontSize="9.5" Foreground="#B0FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Text="{DynamicResource Str_Gpu_DisabledTitle}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+                        <TextBlock Text="{DynamicResource Str_Gpu_DisabledDesc}" FontSize="9.5" Foreground="#B0FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
 
                 <!-- Section: Performance / Fan Profiles -->
                 <Grid Margin="0,0,0,5">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="РЕЖИМ ВЕНТИЛЯТОРОВ" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_Section_Fans}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
                         <Border x:Name="ManualProfileBadge" Visibility="Collapsed" Background="#2600E676" BorderBrush="#8000E676" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,0,0,0">
                             <TextBlock x:Name="ManualProfileBadgeText" FontSize="9.5" FontWeight="SemiBold" Foreground="#00E676" />
                         </Border>
                     </StackPanel>
-                    <Button Click="OpenFanCurve_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="Настроить кривую скорости вентиляторов">
+                    <Button Click="OpenFanCurve_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="{DynamicResource Str_Tip_OpenCurve}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="WeatherBlowingSnow24" FontSize="11" Foreground="#00E676" Margin="0,0,4,0" />
-                            <TextBlock Text="Кривая ↗" FontSize="10.5" Foreground="#E0FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Btn_Curve}" FontSize="10.5" Foreground="#E0FFFFFF" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -319,13 +326,13 @@
                     <Button Grid.Column="2" x:Name="BtnProfileNormal" Content="Normal" Style="{StaticResource SegmentButtonStyle}" Click="BtnProfileNormal_Click" />
                     <Button Grid.Column="4" x:Name="BtnProfileGame" Content="Game" Style="{StaticResource SegmentButtonStyle}" Click="BtnProfileGame_Click" />
                     <Button Grid.Column="6" x:Name="BtnProfileTurbo" Content="Turbo" Style="{StaticResource SegmentButtonStyle}" Click="BtnProfileTurbo_Click" />
-                    <Button Grid.Column="8" x:Name="BtnProfileManual" Content="Кривая" Style="{StaticResource SegmentButtonStyle}" Click="BtnProfileManual_Click" ToolTip="Ручная кастомная кривая / фикс. обороты" />
+                    <Button Grid.Column="8" x:Name="BtnProfileManual" Content="{DynamicResource Str_Btn_CurveShort}" Style="{StaticResource SegmentButtonStyle}" Click="BtnProfileManual_Click" ToolTip="{DynamicResource Str_Tip_ManualCurve}" />
                 </Grid>
-                <TextBlock x:Name="FanProfileErrorText" Text="Ошибка записи. Состояние EC неизвестно."
+                <TextBlock x:Name="FanProfileErrorText" Text="{DynamicResource Str_Fan_WriteError}"
                            Visibility="Collapsed" TextWrapping="Wrap" Foreground="#FFFF8080" FontSize="11" Margin="0,-6,0,8" />
 
                 <!-- Section: Battery Charge Limit -->
-                <TextBlock Text="ПОРОГ ЗАРЯДА БАТАРЕИ" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,5" />
+                <TextBlock Text="{DynamicResource Str_Section_Battery}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,5" />
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -335,31 +342,31 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" x:Name="BtnBattery60" Content="60%" Style="{StaticResource SegmentButtonStyle}" Click="BtnBattery60_Click" />
-                    <Button Grid.Column="2" x:Name="BtnBattery80" Content="80% (Реком.)" Style="{StaticResource SegmentButtonStyle}" Click="BtnBattery80_Click" />
+                    <Button Grid.Column="2" x:Name="BtnBattery80" Content="{DynamicResource Str_Battery_80}" Style="{StaticResource SegmentButtonStyle}" Click="BtnBattery80_Click" />
                     <Button Grid.Column="4" x:Name="BtnBattery100" Content="100%" Style="{StaticResource SegmentButtonStyle}" Click="BtnBattery100_Click" />
                 </Grid>
 
                 <!-- Section: Display Refresh Rate -->
-                <TextBlock Text="ЧАСТОТА ЭКРАНА (IPS)" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,5" />
+                <TextBlock Text="{DynamicResource Str_Section_Display}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" Margin="0,0,0,5" />
                 <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="6" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" x:Name="BtnRefresh60" Content="60 Гц (Батарея)" Style="{StaticResource SegmentButtonStyle}" Click="BtnRefresh60_Click" />
-                    <Button Grid.Column="2" x:Name="BtnRefresh165" Content="165 Гц (Игры)" Style="{StaticResource SegmentButtonStyle}" Click="BtnRefresh165_Click" />
+                    <Button Grid.Column="0" x:Name="BtnRefresh60" Content="{DynamicResource Str_Refresh_60}" Style="{StaticResource SegmentButtonStyle}" Click="BtnRefresh60_Click" />
+                    <Button Grid.Column="2" x:Name="BtnRefresh165" Content="{DynamicResource Str_Refresh_165}" Style="{StaticResource SegmentButtonStyle}" Click="BtnRefresh165_Click" />
                 </Grid>
-                <CheckBox x:Name="AutoRefreshCheck" Content="Автопереключение (60 Гц от батареи / 165 Гц от сети)"
+                <CheckBox x:Name="AutoRefreshCheck" Content="{DynamicResource Str_AutoRefresh}"
                           FontSize="11" Foreground="#99FFFFFF" Margin="2,0,0,10" Checked="AutoRefreshCheck_Changed" Unchecked="AutoRefreshCheck_Changed" />
 
                 <!-- Section: Keyboard Backlight -->
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="ПОДСВЕТКА КЛАВИАТУРЫ" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
-                    <Button Click="OpenBacklightStudio_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="Открыть студию подсветки AERO Fusion RGB">
+                    <TextBlock Text="{DynamicResource Str_Section_Backlight}" FontSize="11" FontWeight="Bold" Foreground="#80FFFFFF" VerticalAlignment="Center" />
+                    <Button Click="OpenBacklightStudio_Click" Style="{StaticResource HeaderActionBtnStyle}" HorizontalAlignment="Right" ToolTip="{DynamicResource Str_Tip_RgbStudio}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Color24" FontSize="11" Foreground="#FF7014" Margin="0,0,4,0" />
-                            <TextBlock Text="Студия RGB ↗" FontSize="10.5" Foreground="#E0FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_Btn_RgbStudio}" FontSize="10.5" Foreground="#E0FFFFFF" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -376,9 +383,9 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Windows Dynamic Lighting блокирует подсветку" FontSize="10" Foreground="#FFFFCC66"
+                        <TextBlock Text="{DynamicResource Str_DynLight_Short}" FontSize="10" Foreground="#FFFFCC66"
                                    TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button Grid.Column="1" Content="Отключить" Click="DisableDynamicLighting_Click"
+                        <Button Grid.Column="1" Content="{DynamicResource Str_Btn_Disable}" Click="DisableDynamicLighting_Click"
                                 Background="#FFFFAA00" Foreground="#FF141418" FontSize="10" FontWeight="Bold"
                                 BorderThickness="0" Padding="7,3" Cursor="Hand" VerticalAlignment="Center" />
                     </Grid>
@@ -398,13 +405,13 @@
 
                 <!-- Quick colors palette -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FFFFFF" ToolTip="Белый" Click="ColorWhite_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FF7014" ToolTip="AERO Orange" Click="ColorOrange_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#0099FF" ToolTip="Синий" Click="ColorBlue_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FF3333" ToolTip="Красный" Click="ColorRed_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#00E676" ToolTip="Зеленый" Click="ColorGreen_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" Background="#9C27B0" ToolTip="Фиолетовый" Click="ColorPurple_Click" />
-                    <Button Style="{StaticResource ColorCircleStyle}" ToolTip="🌈 Радужная волна (Rainbow Wave)" Click="RainbowWave_Click">
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FFFFFF" ToolTip="{DynamicResource Str_Color_White}" Click="ColorWhite_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FF7014" ToolTip="{DynamicResource Str_Color_Orange}" Click="ColorOrange_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#0099FF" ToolTip="{DynamicResource Str_Color_Blue}" Click="ColorBlue_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#FF3333" ToolTip="{DynamicResource Str_Color_Red}" Click="ColorRed_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#00E676" ToolTip="{DynamicResource Str_Color_Green}" Click="ColorGreen_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" Background="#9C27B0" ToolTip="{DynamicResource Str_Color_Purple}" Click="ColorPurple_Click" />
+                    <Button Style="{StaticResource ColorCircleStyle}" ToolTip="{DynamicResource Str_Color_RainbowWave}" Click="RainbowWave_Click">
                         <Button.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                 <GradientStop Color="#FF0000" Offset="0" />
@@ -416,7 +423,7 @@
                             </LinearGradientBrush>
                         </Button.Background>
                     </Button>
-                    <Button Style="{StaticResource ColorCircleStyle}" ToolTip="🌈 Радужный неон (Neon Cycle)" Click="RainbowNeon_Click">
+                    <Button Style="{StaticResource ColorCircleStyle}" ToolTip="{DynamicResource Str_Color_RainbowNeon}" Click="RainbowNeon_Click">
                         <Button.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                 <GradientStop Color="#FF0080" Offset="0" />
@@ -436,11 +443,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Энергосбережение Windows" FontSize="12" Foreground="White" />
-                                <TextBlock x:Name="EnergySaverBadgeText" Text="Выкл" FontSize="10" Foreground="#90FFFFFF"
+                                <TextBlock Text="{DynamicResource Str_EnergySaver_Title}" FontSize="12" Foreground="White" />
+                                <TextBlock x:Name="EnergySaverBadgeText" Text="{DynamicResource Str_State_Off}" FontSize="10" Foreground="#90FFFFFF"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="Системный режим экономии заряда (AC и батарея)" FontSize="10" Foreground="#60FFFFFF" />
+                            <TextBlock Text="{DynamicResource Str_EnergySaver_Desc}" FontSize="10" Foreground="#60FFFFFF" />
                         </StackPanel>
                         <ui:ToggleSwitch Grid.Column="1" x:Name="EnergySaverToggle" Click="EnergySaverToggle_Click" />
                     </Grid>
@@ -457,7 +464,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:SymbolIcon Symbol="LockClosed24" FontSize="14" Foreground="#FFA040" Margin="0,0,6,0" />
-                                <TextBlock Text="Блокировка клавиши Win" FontSize="12" Foreground="White" />
+                                <TextBlock Text="{DynamicResource Str_WinLock_Title}" FontSize="12" Foreground="White" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" x:Name="WinLockToggle" Click="WinLockToggle_Click" />
                         </Grid>
@@ -473,8 +480,8 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:SymbolIcon x:Name="FnLockIcon" Symbol="Keyboard24" FontSize="14" Foreground="#33C2FF" Margin="0,0,8,0" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="FnLockLabel" Text="Режим F1–F12: Стандартные" FontSize="12" Foreground="White" />
-                                    <TextBlock Text="Переключение: Fn + Esc" FontSize="10" Foreground="#60FFFFFF" />
+                                    <TextBlock x:Name="FnLockLabel" Text="{DynamicResource Str_FnLock_Standard}" FontSize="12" Foreground="White" />
+                                    <TextBlock Text="{DynamicResource Str_FnLock_Hint}" FontSize="10" Foreground="#60FFFFFF" />
                                 </StackPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" x:Name="FnLockToggle" Click="FnLockToggle_Click" />
@@ -491,10 +498,10 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="IpcIndicator" Width="8" Height="8" Fill="#888888" Margin="0,0,6,0" />
-                        <TextBlock x:Name="IpcStatusText" Text="Подключение к службе..." FontSize="11" Foreground="#70FFFFFF" />
+                        <TextBlock x:Name="IpcStatusText" Text="{DynamicResource Str_Ipc_Connecting}" FontSize="11" Foreground="#70FFFFFF" />
                     </StackPanel>
 
-                    <Button Grid.Column="1" Content="Выход" Click="QuitButton_Click"
+                    <Button Grid.Column="1" Content="{DynamicResource Str_Btn_Quit}" Click="QuitButton_Click"
                             Background="Transparent" BorderThickness="0" Foreground="#60FFFFFF" FontSize="11" Cursor="Hand" />
                 </Grid>
             </StackPanel>

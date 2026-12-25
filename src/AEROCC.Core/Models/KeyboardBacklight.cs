@@ -22,7 +22,8 @@ public enum KeyboardColor : byte
     Orange = 5,
     Purple = 6,
     White = 7,
-    Random = 8
+    Random = 8,
+    Custom = 9
 }
 
 public class KeyboardBacklightStatus

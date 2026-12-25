@@ -1,67 +1,75 @@
-# AEROCC — Control Center for Gigabyte AERO 16 (1VH)
+# AEROCC — Control Center for Gigabyte AERO X16 (1VH)
 
 [![Build & Release Installer](https://github.com/moongrammic/AEROCC/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/moongrammic/AEROCC/actions/workflows/build-and-release.yml)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-blue.svg)](https://microsoft.com/windows)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20WPF-purple.svg)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**AEROCC** — легковесный, быстрый и надёжный центр управления (Control Center) для ноутбука **Gigabyte AERO 16 (1VH)** (платформа AMD Ryzen AI 300 / Strix Point + NVIDIA GeForce RTX Laptop).
+**AEROCC** — легковесный, быстрый и надёжный центр управления (Control Center) для ноутбука **Gigabyte AERO X16 (1VH)** (платформа AMD Ryzen AI 300 / Strix Point + NVIDIA GeForce RTX Laptop).
 
-Разработан как полноценная альтернатива стандартному Gigabyte Control Center (GCC), работающая без фоновой нагрузки на процессор, без задержек клавиатуры и со 100% контролем низкоуровневых регистров Embedded Controller (ITE EC) и ACPI WMI.
+Разработан как полноценная альтернатива стандартному Gigabyte Control Center (GCC) / GiMATE, работающая без фоновой нагрузки на процессор, без задержек клавиатуры и со 100% контролем низкоуровневых регистров Embedded Controller (ITE EC), ACPI WMI и USB HID.
 
 ---
 
 ## ⚡ Ключевые возможности
 
 * **Управление вентиляторами и охлаждением:**
-  * 4 подтверждённых профиля EC: **Eco** (тихий), **Normal** (сбалансированный), **Game** (повышенный обдув), **Turbo** (100% макс. обороты).
-  * Индивидуальная **динамическая кривая вентиляторов** (Fan Curve Studio) с гистерезисом по температуре и визуализацией реальных RPM.
-  * Фиксированные обороты (Manual Fixed Speed: 25%, 50%, 75%, 100%).
-  * Автоматическое восстановление активного профиля и кривой при выходе ноутбука из сна (`PowerModes.Resume`).
+  * 4 аппаратных профиля EC: **Eco** (тихий), **Normal** (сбалансированный), **Game** (повышенный обдув), **Turbo** (100% макс. обороты).
+  * Интерактивный редактор **динамической кривой вентиляторов** (Fan Curve Studio): 8 настраиваемых контрольных точек, 4 готовых пресета (`Тихий`, `Баланс`, `Турбо`, `100% Max`), гистерезис по температуре и отображение реальных оборотов Fan 1 / Fan 2.
+  * Автоматическое восстановление активного профиля и кривой при выходе ноутбука из сна (`PowerModes.Resume`), а также автоматический возврат управления вентиляторами в BIOS при остановке службы (Watchdog).
 
-* **Управление питанием процессора (AMD APU Power Limits):**
-  * Тонкая настройка лимитов мощности: **fPPT** (Fast PPT), **sPPT** (Slow PPT) и **SPL** (Sustained Power Limit).
-  * Автоматическая ре-персистентность: лимиты APU больше не сбрасываются при смене профилей вентиляторов (обход аппаратного сброса регистров DSDT `0xED`).
+* **Управление питанием процессора (AMD APU Power Limits) и телеметрия:**
+  * Настройка лимитов мощности: **fPPT** (Fast PPT), **sPPT** (Slow PPT) и **SPL** (Sustained Power Limit) — 3 пресета (`Eco APU`, `Баланс`, `Турбо APU`), пользовательский ползунок `20–80 Вт` и кнопка **«Сброс»** (возврат к заводским лимитам EC/BIOS).
+  * Автоматическая ре-персистентность: пользовательские лимиты APU сохраняются при смене профилей вентиляторов (обход сброса регистров DSDT `0xED`).
+  * Живые графики температур (`CPU`, `GPU`) и энергопотребления (`CPU PKG` через Windows Kernel RAPL EMI, `dGPU TGP` через NVIDIA NVML, заряд/разряд батареи).
+
+* **Управление видеокартой (GPU / PowerGear):**
+  * **Auto:** автоматическое переключение — от сети RTX включена (`Hybrid / Optimus`), при переходе на батарею полностью обесточивается через ACPI (`Eco`) с OSD-уведомлением.
+  * **Hybrid (Optimus):** дискретная RTX всегда доступна системе (сама уходит в сон `D3cold` в простое и просыпается в 3D/играх).
+  * **Eco (Только iGPU):** полное аппаратное отключение питания RTX через ACPI (`SetNvPowerConfig`) с проверкой реального состояния устройства (`SetupDi`) и соблюдением 12-секундного кулдауна EC.
+  * **Защита экрана:** если встроенная графика AMD отключена (в BIOS `dGPU Only` или вручную в Диспетчере устройств) либо к RTX подключён внешний монитор, отключение dGPU автоматически блокируется, чтобы экран не погас.
 
 * **Защита аккумулятора (Battery Charge Threshold):**
-  * Пороги заряда батареи: **60%**, **80%** или **100%**.
+  * Пороги заряда батареи: **60%**, **80%** (рекомендуется) или **100%**.
   * Прямая запись в контроллер питания с обязательной верификацией обратным чтением.
 
-* **Управление дисплеем (OLED Display Manager):**
-  * Быстрое переключение частоты обновления: **60 Гц / 165 Гц** в один клик.
-  * Опциональное автопереключение частоты при смене источника питания (Сеть / Аккумулятор).
+* **Управление дисплеем (IPS 60 / 165 Гц):**
+  * Быстрое переключение частоты обновления экрана: **60 Гц / 165 Гц** в один клик.
+  * Опциональное автопереключение частоты при смене источника питания (60 Гц от батареи / 165 Гц от сети).
+  * **Поддержка OLED-матриц:** *пока в разработке (нет под рукой нужной модели).*
 
-* **Подсветка клавиатуры (RGB Backlight Studio):**
-  * Поддержка аппаратных режимов: статический цвет, бегущая радужная волна (**Wave**), циклический перелив (**Neon**), случайные цвета (**Random**), дыхание.
-  * Полноценная палитра выбора произвольного HEX / RGB-цвета и регулировка яркости (0–100%).
-
-* **Управление видеокартами (GPU / PowerGear):**
-  * **Dynamic (Optimus):** дискретная видеокарта NVIDIA активна только при запуске 3D-приложений.
-  * **Eco:** полный перевод dGPU в режим глубокого энергосбережения **D3cold / RTD3** для максимальной автономности от батареи.
-  * **Performance:** постоянная активность видеокарты без задержек пробуждения.
+* **Подсветка клавиатуры (AERO Fusion RGB Studio):**
+  * 5 аппаратных режимов контроллера `VID_0414 & PID_8104` (`IT8298`): **Статика**, **Дыхание**, **Волна**, **Неон**, **Закат**.
+  * Полноценный **Custom RGB** (выбор произвольного цвета `R / G / B` / HEX, работающий со Статикой, Дыханием и Неоном), регулировка яркости (`0–100%`) и скорости эффектов (`1–10`).
+  * Автоматическое обнаружение конфликта с **Windows 11 «Динамическое освещение»** (HID LampArray) и отключение в 1 клик.
 
 * **Аппаратные горячие клавиши и всплывающий OSD (On-Screen Display):**
-  * Выделенная аппаратная кнопка **GiMATE** (вызов панели управления).
-  * **Fn + F4**: Мгновенное отключение/включение микрофона (Mic Mute) с индикацией OSD.
-  * **Fn + F7**: Циклическое переключение профилей охлаждения (Eco → Normal → Game → Turbo).
-  * **Fn + F9**: Аппаратная блокировка тачпада.
-  * **Fn + Esc**: Блокировка клавиши Fn (FnLock).
-  * **Fn + Win**: Блокировка клавиши Win (WinLock для предотвращения случайных нажатий в играх).
-  * Нулевая задержка ввода (0 ms latency): перехват хоткеев реализован на выделенном фоновом потоке через Win32 Raw Input (HID).
+  * Выделенная аппаратная кнопка **GiMATE** — вызов/скрытие панели управления AEROCC.
+  * **Fn + F4:** мгновенное отключение/включение микрофона (Mic Mute) с OSD.
+  * **Fn + F7:** циклическое переключение профилей охлаждения (`Eco → Normal → Game → Turbo`).
+  * **Fn + F9:** блокировка/разблокировка сенсорной панели (тачпада).
+  * **Fn + F10:** переключение режима полёта (Airplane Mode).
+  * **Fn + Esc:** переключение режима клавиш F1–F12 (`FnLock`), с защитой от перехвата сочетаний с `Ctrl / Alt / Shift / Win` (например `Ctrl + F4`).
+  * **Fn + Win:** блокировка клавиши Win (`WinLock` для игр).
+  * Перехват аппаратных кодов реализован через Win32 Raw Input (HID) без задержек клавиатуры.
+
+* **Интерфейс и локализация:**
+  * Поддержка двух языков: **Русский / English** с мгновенным переключением прямо в заголовке окна или меню трея (настройка сохраняется автоматически).
+  * Быстрый переключатель системного **Энергосбережения Windows** (работает от сети и от батареи).
 
 ---
 
 ## 🏗 Архитектура проекта
 
-Решение разделено на 4 независимых компонента в [AEROCC.slnx](file:///c:/Users/moongrammic/Source/Antigravity/AEROCC/AEROCC.slnx):
+Решение разделено на 4 независимых компонента в [AEROCC.slnx](AEROCC.slnx):
 
 ```
 ├── AEROCC.Core       # Низкоуровневая библиотека ядра:
 │                     # WMI ACPI, USB HID, Raw Input, NVML, EMI Power Telemetry, IPC client/server.
 ├── AEROCC.App        # Главное WPF GUI-приложение:
-│                     # Трей, Fluent UI, боковые окна (Fan Curve, Backlight Studio, Thermal Monitor), OSD.
+│                     # Трей, Fluent UI, RU/EN локализация, боковые окна (Fan Curve, Backlight Studio, Thermal Monitor), OSD.
 ├── AEROCC.Service    # Windows Service (Фоновая служба):
-│                     # Работает под LocalSystem в Session 0, слушает Named Pipe IPC (\\.\pipe\AEROCC_IPC).
+│                     # Работает под LocalSystem в Session 0, слушает Named Pipe IPC (\\.\pipe\AEROCC_IPC_PIPE).
 └── AEROCC.Cli        # Консольная утилита:
                       # Интерактивное меню 0–13, диагностика дампов WMI/EC, аппаратный монитор, сниффер хоткеев.
 ```
@@ -104,10 +112,10 @@ cd AEROCC
 # Сборка Release
 dotnet build AEROCC.slnx -c Release
 
-# Публикация всех компонентов
-dotnet publish src/AEROCC.App/AEROCC.App.csproj -c Release -r win-x64 --self-contained false -o publish
-dotnet publish src/AEROCC.Service/AEROCC.Service.csproj -c Release -r win-x64 --self-contained false -o publish
-dotnet publish src/AEROCC.Cli/AEROCC.Cli.csproj -c Release -r win-x64 --self-contained false -o publish
+# Публикация всех компонентов (Self-Contained x64)
+dotnet publish src/AEROCC.Service/AEROCC.Service.csproj -c Release -r win-x64 --self-contained true -o publish
+dotnet publish src/AEROCC.Cli/AEROCC.Cli.csproj -c Release -r win-x64 --self-contained true -o publish
+dotnet publish src/AEROCC.App/AEROCC.App.csproj -c Release -r win-x64 --self-contained true -o publish
 ```
 
 ---

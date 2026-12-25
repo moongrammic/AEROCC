@@ -43,7 +43,18 @@ public partial class ThermalMonitorWindow : Window
 
         Loaded += OnLoaded;
         _monitor.StatusUpdated += OnStatusUpdated;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
         Closed += OnClosed;
+    }
+
+    private void OnLanguageChanged(string lang)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (!_isLoaded) return;
+            RestoreActiveApuUi();
+            UpdateMetrics(_monitor.LatestStatus);
+        });
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -67,11 +78,12 @@ public partial class ThermalMonitorWindow : Window
             limits = (fp, sp, sl);
         }
 
+        string wUnit = LocalizationService.Get("Str_Thermal_WattUnit");
         if (limits is { } active)
         {
             double spl = Math.Clamp(Math.Round(active.SplWatts), SplSlider.Minimum, SplSlider.Maximum);
             SplSlider.Value = spl;
-            if (SplValText != null) SplValText.Text = $"{spl} Вт";
+            if (SplValText != null) SplValText.Text = $"{spl} {wUnit}";
 
             if (Math.Abs(active.SplWatts - 28) < 0.5 && Math.Abs(active.FPptWatts - 45) < 0.5)
                 SetActivePresetButton(BtnApuEco);
@@ -84,15 +96,16 @@ public partial class ThermalMonitorWindow : Window
 
             if (ApuStatusHintText != null)
             {
-                ApuStatusHintText.Text = $"Активен лимит: SPL = {active.SplWatts:F0}W, sPPT = {active.SPptWatts:F0}W, fPPT = {active.FPptWatts:F0}W ✓";
+                ApuStatusHintText.Text = LocalizationService.Format("Str_Thermal_HintActiveFmt", active.SplWatts, active.SPptWatts, active.FPptWatts);
             }
         }
         else
         {
+            if (SplValText != null) SplValText.Text = $"{Math.Round(SplSlider.Value)} {wUnit}";
             SetActivePresetButton(null);
             if (ApuStatusHintText != null)
             {
-                ApuStatusHintText.Text = "Режим: Авто (управление EC/BIOS по умолчанию)";
+                ApuStatusHintText.Text = LocalizationService.Get("Str_Thermal_HintAuto");
             }
         }
     }
@@ -100,6 +113,7 @@ public partial class ThermalMonitorWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _monitor.StatusUpdated -= OnStatusUpdated;
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
@@ -132,6 +146,8 @@ public partial class ThermalMonitorWindow : Window
 
     private void UpdateMetrics(HardwareStatus status)
     {
+        string wUnit = LocalizationService.Get("Str_Thermal_WattUnit");
+
         // 1. CPU
         if (status.CpuTemperature is int cpuTemp)
         {
@@ -139,18 +155,18 @@ public partial class ThermalMonitorWindow : Window
             _maxCpu = Math.Max(_maxCpu, cpuTemp);
 
             if (CpuTempBig != null) CpuTempBig.Text = $"{cpuTemp} °C";
-            if (CpuMinMaxText != null) CpuMinMaxText.Text = $"Мин {_minCpu}° • Макс {_maxCpu}°";
+            if (CpuMinMaxText != null) CpuMinMaxText.Text = LocalizationService.Format("Str_Thermal_MinMaxFmt", _minCpu, _maxCpu);
         }
         else if (CpuTempBig != null)
         {
-            CpuTempBig.Text = "Нет данных";
+            CpuTempBig.Text = LocalizationService.Get("Str_NoData");
         }
 
         // 2. GPU
         int? gpuTemp = null;
         bool gpuActive = status.Gpu?.PowerState == GpuPowerState.Active;
         double? gpuWatts = null;
-        string gpuState = "D3 Спит";
+        string gpuState = LocalizationService.Get("Str_Thermal_GpuSleep");
 
         if (status.Gpu != null)
         {
@@ -159,30 +175,30 @@ public partial class ThermalMonitorWindow : Window
                 gpuTemp = status.Gpu.Temperature;
                 gpuWatts = status.Gpu.PowerWatts;
                 gpuState = gpuWatts.HasValue
-                    ? $"Активна • {gpuWatts.Value:F1} Вт"
-                    : "Активна";
+                    ? LocalizationService.Format("Str_Thermal_GpuActiveWFmt", gpuWatts.Value)
+                    : LocalizationService.Get("Str_Gpu_Active");
                 if (GpuTempBig != null)
                 {
-                    GpuTempBig.Text = gpuTemp.HasValue ? $"{gpuTemp.Value} °C" : "Активна";
+                    GpuTempBig.Text = gpuTemp.HasValue ? $"{gpuTemp.Value} °C" : LocalizationService.Get("Str_Gpu_Active");
                     GpuTempBig.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                 }
             }
             else if (status.Gpu.PowerState == GpuPowerState.Sleeping)
             {
                 gpuWatts = 0.0;
-                gpuState = "D3cold Спит";
+                gpuState = LocalizationService.Get("Str_Thermal_GpuSleep");
                 if (GpuTempBig != null)
                 {
-                    GpuTempBig.Text = "Спит";
+                    GpuTempBig.Text = LocalizationService.Get("Str_Gpu_Sleeping");
                     GpuTempBig.Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255));
                 }
             }
             else
             {
-                gpuState = "Eco Отключена";
+                gpuState = LocalizationService.Get("Str_Thermal_GpuEcoOff");
                 if (GpuTempBig != null)
                 {
-                    GpuTempBig.Text = "Откл";
+                    GpuTempBig.Text = LocalizationService.Get("Str_Gpu_Off");
                     GpuTempBig.Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255));
                 }
             }
@@ -202,26 +218,28 @@ public partial class ThermalMonitorWindow : Window
         }
 
         if (CpuWattsText != null)
-            CpuWattsText.Text = cpuWatts.HasValue ? $"{cpuWatts.Value:F1} Вт" : "--";
+            CpuWattsText.Text = cpuWatts.HasValue ? $"{cpuWatts.Value:F1} {wUnit}" : "--";
 
         if (GpuWattsText != null)
-            GpuWattsText.Text = gpuActive && gpuWatts.HasValue ? $"{gpuWatts.Value:F1} Вт" : (status.Gpu?.PowerState == GpuPowerState.Sleeping ? "0.0 Вт" : "--");
+            GpuWattsText.Text = gpuActive && gpuWatts.HasValue ? $"{gpuWatts.Value:F1} {wUnit}" : (status.Gpu?.PowerState == GpuPowerState.Sleeping ? $"0.0 {wUnit}" : "--");
 
         if (BatteryPowerText != null)
         {
             if (status.BatteryDischargeWatts is > 0)
             {
-                BatteryPowerText.Text = $"-{status.BatteryDischargeWatts.Value:F1} Вт";
+                BatteryPowerText.Text = $"-{status.BatteryDischargeWatts.Value:F1} {wUnit}";
                 BatteryPowerText.Foreground = new SolidColorBrush(Color.FromRgb(255, 171, 64));
             }
             else if (status.BatteryChargeWatts is > 0)
             {
-                BatteryPowerText.Text = $"+{status.BatteryChargeWatts.Value:F1} Вт";
+                BatteryPowerText.Text = $"+{status.BatteryChargeWatts.Value:F1} {wUnit}";
                 BatteryPowerText.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
             }
             else
             {
-                BatteryPowerText.Text = status.IsAcOnline ? "От сети (AC)" : "Батарея";
+                BatteryPowerText.Text = status.IsAcOnline
+                    ? LocalizationService.Get("Str_Thermal_OnAc")
+                    : LocalizationService.Get("Str_Thermal_OnBattery");
                 BatteryPowerText.Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255));
             }
         }
@@ -231,23 +249,24 @@ public partial class ThermalMonitorWindow : Window
         {
             if (status.BatteryDischargeWatts is > 0)
             {
-                TotalPowerLabel.Text = "ВСЕГО (БАТАРЕЯ)";
-                TotalPowerText.Text = $"{status.BatteryDischargeWatts.Value:F1} Вт";
+                TotalPowerLabel.Text = LocalizationService.Get("Str_Thermal_TotalBattery");
+                TotalPowerText.Text = $"{status.BatteryDischargeWatts.Value:F1} {wUnit}";
                 chartTotalWatts = status.BatteryDischargeWatts.Value;
             }
             else
             {
                 TotalPowerLabel.Text = "CPU + GPU";
                 TotalPowerText.Text = totalComponentWatts.HasValue
-                    ? $"{totalComponentWatts.Value:F1} Вт"
+                    ? $"{totalComponentWatts.Value:F1} {wUnit}"
                     : "--";
                 chartTotalWatts = totalComponentWatts;
             }
         }
 
         // 3. Fans
-        if (Fan1RpmBig != null) Fan1RpmBig.Text = status.Fan1Rpm?.ToString() ?? "Нет данных";
-        if (Fan2RpmBig != null) Fan2RpmBig.Text = status.Fan2Rpm?.ToString() ?? "Нет данных";
+        string noData = LocalizationService.Get("Str_NoData");
+        if (Fan1RpmBig != null) Fan1RpmBig.Text = status.Fan1Rpm?.ToString() ?? noData;
+        if (Fan2RpmBig != null) Fan2RpmBig.Text = status.Fan2Rpm?.ToString() ?? noData;
 
         // 4. Record History & Redraw Chart
         var sampleTime = status.ThermalSampledAtUtc ?? DateTimeOffset.UtcNow;
@@ -295,11 +314,11 @@ public partial class ThermalMonitorWindow : Window
 
         if (ChartHeaderTitle != null)
         {
-            ChartHeaderTitle.Text = $"ДИНАМИКА ТЕМПЕРАТУР И МОЩНОСТИ ({count} ЗАМЕРОВ • {spanSec} СЕК)";
+            ChartHeaderTitle.Text = LocalizationService.Format("Str_Thermal_ChartTitleFmt", count, spanSec);
         }
-        if (TimeStartLabel != null) TimeStartLabel.Text = $"-{spanSec}с";
-        if (TimeMidLabel != null) TimeMidLabel.Text = $"-{Math.Max(1, spanSec / 2)}с";
-        if (TimeEndLabel != null) TimeEndLabel.Text = "Сейчас";
+        if (TimeStartLabel != null) TimeStartLabel.Text = LocalizationService.Format("Str_Thermal_TimeFmt", spanSec);
+        if (TimeMidLabel != null) TimeMidLabel.Text = LocalizationService.Format("Str_Thermal_TimeFmt", Math.Max(1, spanSec / 2));
+        if (TimeEndLabel != null) TimeEndLabel.Text = LocalizationService.Get("Str_Thermal_Now");
 
         // Build Paths for °C (0 - 100°C) and Watts (0 - 160W) with clean null gaps
         const double MaxTempScale = 100.0;
@@ -364,13 +383,13 @@ public partial class ThermalMonitorWindow : Window
         if (SplValText != null)
         {
             double spl = Math.Round(SplSlider.Value);
-            SplValText.Text = $"{spl} Вт";
+            SplValText.Text = $"{spl} {LocalizationService.Get("Str_Thermal_WattUnit")}";
 
             if (!_isInitializing && ApuStatusHintText != null)
             {
                 double sppt = spl + 10;
                 double fppt = spl + 20;
-                ApuStatusHintText.Text = $"Расчёт: SPL = {spl}W, sPPT = {sppt}W, fPPT = {fppt}W (нажмите Применить)";
+                ApuStatusHintText.Text = LocalizationService.Format("Str_Thermal_HintCalcFmt", spl, sppt, fppt);
             }
         }
     }
@@ -386,8 +405,8 @@ public partial class ThermalMonitorWindow : Window
         if (ApuStatusHintText != null)
         {
             ApuStatusHintText.Text = ok
-                ? $"Успешно применено в ACPI BIOS: SPL = {spl}W, sPPT = {sppt}W, fPPT = {fppt}W ✓"
-                : "Ошибка отправки в WMI";
+                ? LocalizationService.Format("Str_Thermal_HintAppliedFmt", spl, sppt, fppt)
+                : LocalizationService.Get("Str_Thermal_HintWmiErr");
         }
     }
 
@@ -399,15 +418,15 @@ public partial class ThermalMonitorWindow : Window
             SetActivePresetButton(null);
             _isInitializing = true;
             SplSlider.Value = 45;
-            if (SplValText != null) SplValText.Text = "45 Вт";
+            if (SplValText != null) SplValText.Text = $"45 {LocalizationService.Get("Str_Thermal_WattUnit")}";
             _isInitializing = false;
         }
 
         if (ApuStatusHintText != null)
         {
             ApuStatusHintText.Text = ok
-                ? "Сброшено в режим Авто (EC/BIOS по умолчанию) ✓"
-                : "Ошибка сброса лимитов APU";
+                ? LocalizationService.Get("Str_Thermal_HintResetOk")
+                : LocalizationService.Get("Str_Thermal_HintResetErr");
         }
     }
 
@@ -415,14 +434,16 @@ public partial class ThermalMonitorWindow : Window
     {
         _isInitializing = true;
         SplSlider.Value = 28;
-        if (SplValText != null) SplValText.Text = "28 Вт";
+        if (SplValText != null) SplValText.Text = $"28 {LocalizationService.Get("Str_Thermal_WattUnit")}";
         _isInitializing = false;
 
         bool ok = await _monitor.SetApuPowerAsync(45, 35, 28);
         if (ok) SetActivePresetButton(BtnApuEco);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Eco APU (SPL = 28W, sPPT = 35W, fPPT = 45W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok
+                ? LocalizationService.Format("Str_Thermal_HintPresetFmt", "Eco APU", 28, 35, 45)
+                : LocalizationService.Get("Str_Thermal_HintAcpiErr");
         }
     }
 
@@ -430,14 +451,16 @@ public partial class ThermalMonitorWindow : Window
     {
         _isInitializing = true;
         SplSlider.Value = 45;
-        if (SplValText != null) SplValText.Text = "45 Вт";
+        if (SplValText != null) SplValText.Text = $"45 {LocalizationService.Get("Str_Thermal_WattUnit")}";
         _isInitializing = false;
 
         bool ok = await _monitor.SetApuPowerAsync(65, 54, 45);
         if (ok) SetActivePresetButton(BtnApuBalanced);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Баланс APU (SPL = 45W, sPPT = 54W, fPPT = 65W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok
+                ? LocalizationService.Format("Str_Thermal_HintPresetFmt", LocalizationService.IsEnglish ? "Balanced APU" : "Баланс APU", 45, 54, 65)
+                : LocalizationService.Get("Str_Thermal_HintAcpiErr");
         }
     }
 
@@ -445,14 +468,16 @@ public partial class ThermalMonitorWindow : Window
     {
         _isInitializing = true;
         SplSlider.Value = 65;
-        if (SplValText != null) SplValText.Text = "65 Вт";
+        if (SplValText != null) SplValText.Text = $"65 {LocalizationService.Get("Str_Thermal_WattUnit")}";
         _isInitializing = false;
 
         bool ok = await _monitor.SetApuPowerAsync(85, 75, 65);
         if (ok) SetActivePresetButton(BtnApuTurbo);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Турбо APU (SPL = 65W, sPPT = 75W, fPPT = 85W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok
+                ? LocalizationService.Format("Str_Thermal_HintPresetFmt", LocalizationService.IsEnglish ? "Turbo APU" : "Турбо APU", 65, 75, 85)
+                : LocalizationService.Get("Str_Thermal_HintAcpiErr");
         }
     }
 
