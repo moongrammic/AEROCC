@@ -18,8 +18,9 @@ fan_probe_result.txt
 *.user
 *.suo
 
-## Temporary research decompilation
+## Temporary research decompilation & OEM installers
 research/decompiled/
+Gimate_Setup_All_AMD_260910/
 
 ## OS metadata
 Thumbs.db

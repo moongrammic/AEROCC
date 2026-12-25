@@ -24,6 +24,7 @@ public partial class OsdWindow : Window
     private readonly DispatcherTimer _hideTimer;
     private readonly Storyboard _showAnim;
     private readonly Storyboard _hideAnim;
+    private bool _isHiding;
 
     public OsdWindow()
     {
@@ -40,7 +41,11 @@ public partial class OsdWindow : Window
 
         _hideAnim.Completed += (s, e) =>
         {
-            Hide();
+            if (_isHiding)
+            {
+                _isHiding = false;
+                Hide();
+            }
         };
 
         Loaded += OnLoaded;
@@ -57,7 +62,8 @@ public partial class OsdWindow : Window
     private void OnHideTimerTick(object? sender, EventArgs e)
     {
         _hideTimer.Stop();
-        _hideAnim.Begin();
+        _isHiding = true;
+        _hideAnim.Begin(this, isControllable: true);
     }
 
     public void ShowNotification(string title, string message, SymbolRegular symbol, Color accentColor)
@@ -65,6 +71,9 @@ public partial class OsdWindow : Window
         Dispatcher.Invoke(() =>
         {
             _hideTimer.Stop();
+            _isHiding = false;
+            _hideAnim.Stop(this);
+            _showAnim.Stop(this);
 
             OsdTitle.Text = title;
             OsdMessage.Text = message;
@@ -84,7 +93,7 @@ public partial class OsdWindow : Window
             Top = workArea.Top + 25;
 
             Show();
-            _showAnim.Begin();
+            _showAnim.Begin(this, isControllable: true);
             _hideTimer.Start();
         });
     }

@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AEROCC.App.Services;
+using AEROCC.Core.Hid;
 using AEROCC.Core.Models;
 
 namespace AEROCC.App.Views;
@@ -54,13 +56,60 @@ public partial class BacklightStudioWindow : Window
             if (curBr >= 0) _brightness = (byte)curBr;
         }
 
+        // Restore saved custom RGB if previously set
+        if (_monitor.LastCustomRgb is { } savedRgb)
+        {
+            _customR = savedRgb.R;
+            _customG = savedRgb.G;
+            _customB = savedRgb.B;
+            _isCustomRgb = _currentEffect == KeyboardEffect.Custom;
+            SliderR.Value = _customR;
+            SliderG.Value = _customG;
+            SliderB.Value = _customB;
+        }
+
         BrightnessSlider.Value = _brightness;
         SpeedSlider.Value = _speed;
         UpdateActiveEffectButtons();
         UpdateDirectionButtons();
         UpdatePreviewUI();
+        UpdateDynamicLightingBanner();
 
         _isInitializing = false;
+    }
+
+    private void UpdateDynamicLightingBanner()
+    {
+        if (DynamicLightingBanner != null)
+        {
+            DynamicLightingBanner.Visibility = GigabyteKeyboardClient.IsWindowsDynamicLightingBlocking()
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async void DisableDynamicLighting_Click(object sender, RoutedEventArgs e)
+    {
+        GigabyteKeyboardClient.DisableWindowsDynamicLightingForKeyboard();
+        UpdateDynamicLightingBanner();
+
+        // Reapply current backlight immediately so user sees feedback
+        if (_brightness > 0)
+        {
+            if (_isCustomRgb || _currentEffect == KeyboardEffect.Custom)
+                await _monitor.SetCustomRgbAsync(_customR, _customG, _customB, _brightness);
+            else
+                await _monitor.SetBacklightFullAsync(_currentEffect, _brightness, _currentColor, _speed, _direction);
+        }
+    }
+
+    private void OpenDynamicLightingSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:personalization-lighting") { UseShellExecute = true });
+        }
+        catch { }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

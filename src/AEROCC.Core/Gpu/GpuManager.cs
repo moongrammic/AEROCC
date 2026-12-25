@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
@@ -19,6 +20,9 @@ public class GpuManager : IDisposable
     private GpuPowerMode _cachedMode = GpuPowerMode.Dynamic;
     private string _cachedIntegratedName = "Integrated GPU";
     private bool _isNvmlInitialized = false;
+    private bool _cachedDisplayOnNvidiaOnly = false;
+    private bool _cachedNvidiaHasAnyDisplay = false;
+    private DateTime _lastDisplayCheckUtc = DateTime.MinValue;
     private readonly object _nvmlLock = new();
 
     [StructLayout(LayoutKind.Sequential)]
@@ -108,28 +112,24 @@ public class GpuManager : IDisposable
     public GpuTelemetry GetTelemetry()
     {
         var mode = _cachedMode;
+        bool displayOnNvidiaOnly = CheckIsDisplayOnNvidiaOnly();
+
+        // Always inspect the real PnP device tree via SetupDi (safe, never wakes D3cold/powered-off dGPU)
+        var (isPresent, pState, dgpuName) = CheckNvidiaDgpuState();
         string igpuName = _cachedIntegratedName;
 
-        // In Eco mode: discrete GPU is powered down.
-        // Under NO circumstances should NVML be queried or initialized in Eco mode!
-        if (mode == GpuPowerMode.Eco)
+        // If persisted mode was Eco, but NVIDIA is actually still present and active in D0,
+        // heal persisted mode back to Performance (Hybrid/Optimus) instead of faking EcoDisabled.
+        if (mode == GpuPowerMode.Eco && isPresent && pState == GpuPowerState.Active)
         {
-            ShutdownNvml();
-            return new GpuTelemetry
-            {
-                Name = "NVIDIA GeForce RTX",
-                IntegratedName = igpuName,
-                PowerState = GpuPowerState.EcoDisabled,
-                PowerMode = GpuPowerMode.Eco,
-                IsNvidiaPresent = false
-            };
+            SavePersistedMode(GpuPowerMode.Performance);
+            mode = GpuPowerMode.Performance;
         }
 
-        var (isPresent, pState, dgpuName) = CheckNvidiaDgpuState();
-        igpuName = _cachedIntegratedName;
+        string muxMode = displayOnNvidiaOnly ? "Discrete" : "Hybrid";
 
-        // If dGPU is sleeping in D3cold (Optimus idle) or not present:
-        if (pState != GpuPowerState.Active || !isPresent)
+        // If dGPU is absent/disabled or sleeping in D3cold (Optimus idle):
+        if (!isPresent || pState != GpuPowerState.Active)
         {
             ShutdownNvml();
             return new GpuTelemetry
@@ -138,11 +138,13 @@ public class GpuManager : IDisposable
                 IntegratedName = igpuName,
                 PowerState = isPresent ? GpuPowerState.Sleeping : GpuPowerState.EcoDisabled,
                 PowerMode = mode,
-                IsNvidiaPresent = isPresent
+                MuxMode = muxMode,
+                IsNvidiaPresent = isPresent,
+                IsDisplayOnNvidiaOnly = displayOnNvidiaOnly
             };
         }
 
-        // dGPU is actively in D0 (PowerDeviceD0): Query NVML for telemetry without shutting down on every cycle
+        // dGPU is genuinely active in D0 (PowerDeviceD0): query NVML for live telemetry.
         int? temp = null;
         int? usage = null;
         int? memUsed = null;
@@ -153,7 +155,7 @@ public class GpuManager : IDisposable
 
         try
         {
-            if (_cachedMode != GpuPowerMode.Eco && EnsureNvmlInitialized())
+            if (EnsureNvmlInitialized())
             {
                 int count = 0;
                 if (NvmlNative.nvmlDeviceGetCount_v2(ref count) == NvmlNative.NVML_SUCCESS && count > 0)
@@ -224,17 +226,80 @@ public class GpuManager : IDisposable
             MemoryTotalMb = memTotal,
             PowerWatts = power,
             CoreClockMhz = clock,
-            IsNvidiaPresent = true
+            MuxMode = muxMode,
+            IsNvidiaPresent = true,
+            IsDisplayOnNvidiaOnly = displayOnNvidiaOnly
         };
+    }
+
+    /// <summary>
+    /// Checks via Win32_VideoController (works in both Session 0 Service and user desktop)
+    /// whether the active display is driven exclusively by NVIDIA with no display on AMD/Intel iGPU.
+    /// </summary>
+    public bool CheckIsDisplayOnNvidiaOnly(bool forceRefresh = false)
+    {
+        RefreshDisplayOwnership(forceRefresh);
+        return _cachedDisplayOnNvidiaOnly;
+    }
+
+    /// <summary>
+    /// Returns true if NVIDIA currently drives any active display (internal panel in dGPU Only
+    /// or an external HDMI/USB-C display wired directly to the dGPU).
+    /// </summary>
+    public bool CheckNvidiaHasAnyDisplay(bool forceRefresh = false)
+    {
+        RefreshDisplayOwnership(forceRefresh);
+        return _cachedNvidiaHasAnyDisplay;
+    }
+
+    private void RefreshDisplayOwnership(bool forceRefresh)
+    {
+        if (!forceRefresh && (DateTime.UtcNow - _lastDisplayCheckUtc).TotalSeconds < 4)
+        {
+            return;
+        }
+
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"\\.\root\cimv2",
+                "SELECT PNPDeviceID, CurrentHorizontalResolution FROM Win32_VideoController");
+
+            bool nvidiaHasDisplay = false;
+            bool igpuHasDisplay = false;
+
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                using (obj)
+                {
+                    string pnp = obj["PNPDeviceID"]?.ToString() ?? string.Empty;
+                    uint width = obj["CurrentHorizontalResolution"] != null
+                        ? Convert.ToUInt32(obj["CurrentHorizontalResolution"])
+                        : 0;
+
+                    if (width > 0)
+                    {
+                        if (pnp.Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase))
+                            nvidiaHasDisplay = true;
+                        else if (pnp.Contains("VEN_1002", StringComparison.OrdinalIgnoreCase) ||
+                                 pnp.Contains("VEN_8086", StringComparison.OrdinalIgnoreCase))
+                            igpuHasDisplay = true;
+                    }
+                }
+            }
+
+            _cachedNvidiaHasAnyDisplay = nvidiaHasDisplay;
+            _cachedDisplayOnNvidiaOnly = nvidiaHasDisplay && !igpuHasDisplay;
+            _lastDisplayCheckUtc = DateTime.UtcNow;
+        }
+        catch
+        {
+            // Keep last known value on transient WMI error
+        }
     }
 
     public (bool IsPresent, GpuPowerState State, string? Name) CheckNvidiaDgpuState()
     {
-        if (_cachedMode == GpuPowerMode.Eco)
-        {
-            return (false, GpuPowerState.EcoDisabled, null);
-        }
-
         var classGuid = GuidDisplay;
         var hDevInfo = SetupDiGetClassDevs(ref classGuid, IntPtr.Zero, IntPtr.Zero, DigcfPresent);
         if (hDevInfo == (IntPtr)(-1))
@@ -345,27 +410,29 @@ public class GpuManager : IDisposable
             ShutdownNvml();
         }
 
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(RegSubKey);
-            key?.SetValue(RegValueMode, (int)mode, RegistryValueKind.DWord);
-        }
-        catch { }
-
+        // Write machine-wide HKLM first so LocalSystem (AEROCCService) and interactive user (AEROCC.App) stay in sync.
         try
         {
             using var hklmKey = Registry.LocalMachine.CreateSubKey(RegSubKey);
             hklmKey?.SetValue(RegValueMode, (int)mode, RegistryValueKind.DWord);
         }
         catch { }
+
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RegSubKey);
+            key?.SetValue(RegValueMode, (int)mode, RegistryValueKind.DWord);
+        }
+        catch { }
     }
 
     private static GpuPowerMode LoadPersistedMode()
     {
+        // Prefer machine-wide HKLM over HKCU because LocalSystem's HKCU maps to HKU\.DEFAULT.
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(RegSubKey, writable: false);
-            if (key?.GetValue(RegValueMode) is int val && Enum.IsDefined(typeof(GpuPowerMode), val))
+            using var hklmKey = Registry.LocalMachine.OpenSubKey(RegSubKey, writable: false);
+            if (hklmKey?.GetValue(RegValueMode) is int val && Enum.IsDefined(typeof(GpuPowerMode), val))
             {
                 return (GpuPowerMode)val;
             }
@@ -374,8 +441,8 @@ public class GpuManager : IDisposable
 
         try
         {
-            using var hklmKey = Registry.LocalMachine.OpenSubKey(RegSubKey, writable: false);
-            if (hklmKey?.GetValue(RegValueMode) is int val && Enum.IsDefined(typeof(GpuPowerMode), val))
+            using var key = Registry.CurrentUser.OpenSubKey(RegSubKey, writable: false);
+            if (key?.GetValue(RegValueMode) is int val && Enum.IsDefined(typeof(GpuPowerMode), val))
             {
                 return (GpuPowerMode)val;
             }
@@ -387,22 +454,24 @@ public class GpuManager : IDisposable
 
     public static void TriggerPnpRescan()
     {
-        Task.Run(() =>
+        Task.Run(() => ScanPnpDevicesSync());
+    }
+
+    public static void ScanPnpDevicesSync(int timeoutMs = 3000)
+    {
+        try
         {
-            try
+            var psi = new ProcessStartInfo
             {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "pnputil.exe",
-                    Arguments = "/scan-devices",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                using var p = Process.Start(psi);
-                p?.WaitForExit(3000);
-            }
-            catch { }
-        });
+                FileName = "pnputil.exe",
+                Arguments = "/scan-devices",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var p = Process.Start(psi);
+            p?.WaitForExit(timeoutMs);
+        }
+        catch { }
     }
 
     private static string? GetDeviceProperty(IntPtr hDevInfo, ref SP_DEVINFO_DATA data, uint prop)

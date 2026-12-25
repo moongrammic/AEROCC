@@ -262,15 +262,6 @@ class GB_WMIACPI_Set
     [WmiMethodId(0xED), Implemented, Description("Set Fan Mode Notify")]
     void SetFanModeNotify([in, ID(0)] uint8 Data);
 
-    [WmiMethodId(0xF1), Implemented, Description("Set PFM Parameter 1")]
-    void SetPfmParameter1([in, ID(0)] uint32 Data);
-
-    [WmiMethodId(0xF2), Implemented, Description("Set PFM Parameter 2")]
-    void SetPfmParameter2([in, ID(0)] uint32 Data);
-
-    [WmiMethodId(0xF3), Implemented, Description("Set PFM Parameter 3")]
-    void SetPfmParameter3([in, ID(0)] uint32 Data);
-
     [WmiMethodId(0xF1), Implemented, Description("Set APU Parameter 1")]
     void SetApuParameter1([in, ID(0)] uint32 Data);
 

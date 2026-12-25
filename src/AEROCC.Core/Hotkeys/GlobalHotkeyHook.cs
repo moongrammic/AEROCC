@@ -130,9 +130,11 @@ public class GlobalHotkeyHook : IDisposable
     public event EventHandler<HotkeyEventArgs>? KeyIntercepted;
     public event Action? GimatePressed;
     public event Action? TouchpadTogglePressed;
+    public event Action? TouchpadSoftwareTogglePressed;
     public event Action? MicMuteTogglePressed;
     public event Action? PerformanceTogglePressed;
     public event Action? AirplaneTogglePressed;
+    public event Action? AirplaneSoftwareTogglePressed;
     public event Action? BacklightTogglePressed;
 
     public bool Install()
@@ -260,11 +262,22 @@ public class GlobalHotkeyHook : IDisposable
 
             // Determine if multimedia actions should trigger:
             // Either Fn is physically held (when FnLock is OFF),
-            // OR bare F-key is pressed (when FnLock is ON).
+            // OR bare F-key is pressed (when FnLock is ON) with NO Ctrl/Alt/Shift/Win modifiers.
             bool shouldTrigger = (fnActive && !IsFnLockActive) || (!fnActive && IsFnLockActive);
 
+            bool ctrlDown = false;
+            bool shiftDown = false;
+            bool winDown = false;
+            if (shouldTrigger && vkCode is VK_F4 or VK_F7 or VK_F9 or VK_F10)
+            {
+                ctrlDown = (GetAsyncKeyState(0x11) & 0x8000) != 0;
+                shiftDown = (GetAsyncKeyState(0x10) & 0x8000) != 0;
+                winDown = (GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0;
+            }
+            bool noModifiers = !altDown && !ctrlDown && !shiftDown && !winDown;
+
             // 3. Microphone Mute (F4)
-            if (vkCode == VK_F4 && !altDown && shouldTrigger)
+            if (vkCode == VK_F4 && noModifiers && shouldTrigger)
             {
                 if (isKeyDown && (now - _lastMicTick > 350))
                 {
@@ -275,7 +288,7 @@ public class GlobalHotkeyHook : IDisposable
             }
 
             // 4. Performance Profile switch (F7)
-            if (vkCode == VK_F7 && !altDown && shouldTrigger)
+            if (vkCode == VK_F7 && noModifiers && shouldTrigger)
             {
                 if (isKeyDown && (now - _lastPerfTick > 350))
                 {
@@ -285,24 +298,24 @@ public class GlobalHotkeyHook : IDisposable
                 return (IntPtr)1; // Swallow F7
             }
 
-            // 5. Touchpad Toggle (F9)
-            if (vkCode == VK_F9 && !altDown && shouldTrigger)
+            // 5. Touchpad Toggle (F9 - swallowed, so caller must perform toggle)
+            if (vkCode == VK_F9 && noModifiers && shouldTrigger)
             {
                 if (isKeyDown && (now - _lastTouchpadTick > 350))
                 {
                     _lastTouchpadTick = now;
-                    ThreadPool.QueueUserWorkItem(_ => TouchpadTogglePressed?.Invoke());
+                    ThreadPool.QueueUserWorkItem(_ => TouchpadSoftwareTogglePressed?.Invoke());
                 }
                 return (IntPtr)1; // Swallow F9
             }
 
-            // 6. Airplane Mode (F10)
-            if (vkCode == VK_F10 && !altDown && shouldTrigger)
+            // 6. Airplane Mode (F10 - swallowed, so caller must perform toggle)
+            if (vkCode == VK_F10 && noModifiers && shouldTrigger)
             {
                 if (isKeyDown && (now - _lastAirplaneTick > 350))
                 {
                     _lastAirplaneTick = now;
-                    ThreadPool.QueueUserWorkItem(_ => AirplaneTogglePressed?.Invoke());
+                    ThreadPool.QueueUserWorkItem(_ => AirplaneSoftwareTogglePressed?.Invoke());
                 }
                 return (IntPtr)1; // Swallow F10
             }

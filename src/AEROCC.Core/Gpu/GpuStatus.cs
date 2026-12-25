@@ -10,9 +10,9 @@ public enum GpuPowerState
 
 public enum GpuPowerMode
 {
-    Dynamic = 0,      // Optimus / Auto switching (recommended)
-    Performance = 1,  // dGPU always kept on
-    Eco = 2           // dGPU powered off, integrated Radeon only
+    Dynamic = 0,      // Auto: Eco (dGPU off) on Battery, Hybrid (Optimus) on AC
+    Performance = 1,  // Hybrid (Optimus): dGPU always available regardless of AC/Battery
+    Eco = 2           // Eco: dGPU powered off via ACPI, integrated Radeon only
 }
 
 public record GpuTelemetry
@@ -29,4 +29,5 @@ public record GpuTelemetry
     public int? CoreClockMhz { get; init; }
     public string? MuxMode { get; init; }
     public bool IsNvidiaPresent { get; init; }
+    public bool IsDisplayOnNvidiaOnly { get; init; }
 }

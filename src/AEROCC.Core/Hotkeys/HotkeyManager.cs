@@ -57,9 +57,11 @@ public class HotkeyManager : IDisposable
         // 1. Hook keyboard events (runs on dedicated high-priority background thread, 0ms latency)
         _hook.GimatePressed += OnGimatePressed;
         _hook.TouchpadTogglePressed += OnTouchpadTogglePressed;
+        _hook.TouchpadSoftwareTogglePressed += OnSoftwareTouchpadTogglePressed;
         _hook.MicMuteTogglePressed += OnMicMuteTogglePressed;
         _hook.PerformanceTogglePressed += OnPerformanceTogglePressed;
         _hook.AirplaneTogglePressed += OnAirplaneTogglePressed;
+        _hook.AirplaneSoftwareTogglePressed += OnSoftwareAirplaneTogglePressed;
         _hook.BacklightTogglePressed += OnBacklightTogglePressed;
 
         _hook.Install();
@@ -127,6 +129,20 @@ public class HotkeyManager : IDisposable
         });
     }
 
+    private void OnSoftwareTouchpadTogglePressed()
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastTouchpadTriggerTick < 350) return;
+        _lastTouchpadTriggerTick = now;
+
+        _touchpadManager.ToggleTouchpad();
+        Task.Delay(120).ContinueWith(_ =>
+        {
+            bool isEnabled = _touchpadManager.IsTouchpadEnabled();
+            TouchpadTriggered?.Invoke(isEnabled);
+        });
+    }
+
     private void OnAirplaneTogglePressed()
     {
         long now = Environment.TickCount64;
@@ -134,6 +150,20 @@ public class HotkeyManager : IDisposable
         _lastAirplaneTriggerTick = now;
 
         Task.Delay(60).ContinueWith(_ =>
+        {
+            bool isActive = _airplaneManager.IsAirplaneModeActive();
+            AirplaneModeTriggered?.Invoke(isActive);
+        });
+    }
+
+    private void OnSoftwareAirplaneTogglePressed()
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastAirplaneTriggerTick < 350) return;
+        _lastAirplaneTriggerTick = now;
+
+        _airplaneManager.ToggleAirplaneMode();
+        Task.Delay(150).ContinueWith(_ =>
         {
             bool isActive = _airplaneManager.IsAirplaneModeActive();
             AirplaneModeTriggered?.Invoke(isActive);
@@ -209,9 +239,11 @@ public class HotkeyManager : IDisposable
 
         _hook.GimatePressed -= OnGimatePressed;
         _hook.TouchpadTogglePressed -= OnTouchpadTogglePressed;
+        _hook.TouchpadSoftwareTogglePressed -= OnSoftwareTouchpadTogglePressed;
         _hook.MicMuteTogglePressed -= OnMicMuteTogglePressed;
         _hook.PerformanceTogglePressed -= OnPerformanceTogglePressed;
         _hook.AirplaneTogglePressed -= OnAirplaneTogglePressed;
+        _hook.AirplaneSoftwareTogglePressed -= OnSoftwareAirplaneTogglePressed;
         _hook.BacklightTogglePressed -= OnBacklightTogglePressed;
 
         _rawInput.GimateHotkeyPressed -= OnGimatePressed;

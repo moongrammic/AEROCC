@@ -13,18 +13,26 @@ public class AeroccIpcServer : IDisposable
 {
     private const int MaxRequestLength = 32 * 1024; // 32 KB limit per IPC command
     private const int MaxConcurrentClients = 16;
-    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(22);
     private readonly SemaphoreSlim _concurrencySemaphore = new(MaxConcurrentClients, MaxConcurrentClients);
     private readonly GigabyteWmiClient _wmiClient;
     private readonly Func<HardwareStatus> _getStatusFunc;
+    private readonly Func<HardwareStatus>? _refreshStatusFunc;
     private CancellationTokenSource? _cts;
     private bool _isRunning;
 
-    public AeroccIpcServer(GigabyteWmiClient wmiClient, Func<HardwareStatus> getStatusFunc)
+    public AeroccIpcServer(
+        GigabyteWmiClient wmiClient,
+        Func<HardwareStatus> getStatusFunc,
+        Func<HardwareStatus>? refreshStatusFunc = null)
     {
         _wmiClient = wmiClient;
         _getStatusFunc = getStatusFunc;
+        _refreshStatusFunc = refreshStatusFunc;
     }
+
+    private HardwareStatus GetFreshStatus() =>
+        _refreshStatusFunc != null ? _refreshStatusFunc() : _getStatusFunc();
 
     public void Start()
     {
@@ -239,7 +247,7 @@ public class AeroccIpcServer : IDisposable
                     if (int.TryParse(request.Payload, out int limit))
                     {
                         bool ok = _wmiClient.SetBatteryChargeLimit(limit);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid battery limit value" };
 
@@ -251,7 +259,7 @@ public class AeroccIpcServer : IDisposable
                         {
                             Success = ok,
                             ErrorMessage = ok ? null : "Не удалось записать профиль вентиляторов через WMI.",
-                            Status = _getStatusFunc()
+                            Status = ok ? GetFreshStatus() : _getStatusFunc()
                         };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid fan profile" };
@@ -260,7 +268,7 @@ public class AeroccIpcServer : IDisposable
                     if (byte.TryParse(request.Payload, out byte speed))
                     {
                         bool ok = _wmiClient.SetFixedFanSpeedFull(speed);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid fan speed value" };
 
@@ -279,7 +287,7 @@ public class AeroccIpcServer : IDisposable
                         if (pts.Count > 0)
                         {
                             bool ok = _wmiClient.ApplyFanCurve(pts);
-                            return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                            return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                         }
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid FanCurve payload" };
@@ -288,7 +296,7 @@ public class AeroccIpcServer : IDisposable
                     if (bool.TryParse(request.Payload, out bool winLocked))
                     {
                         bool ok = _wmiClient.SetWinKeyLock(winLocked);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid WinLock value" };
 
@@ -296,7 +304,7 @@ public class AeroccIpcServer : IDisposable
                     if (bool.TryParse(request.Payload, out bool fnLocked))
                     {
                         bool ok = _wmiClient.SetFnKeyLock(fnLocked);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid FnLock value" };
 
@@ -312,7 +320,7 @@ public class AeroccIpcServer : IDisposable
                     if (byte.TryParse(request.Payload, out byte brightness))
                     {
                         bool ok = _wmiClient.Keyboard.SetBrightness(brightness);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid brightness value" };
 
@@ -323,7 +331,7 @@ public class AeroccIpcServer : IDisposable
                         var targetColor = (KeyboardColor)colorCode;
                         KeyboardEffect eff = targetColor == KeyboardColor.Random ? KeyboardEffect.Wave : KeyboardEffect.Static;
                         bool ok = _wmiClient.Keyboard.SetBacklight(eff, curBrightness, targetColor);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid color value" };
 
@@ -334,7 +342,7 @@ public class AeroccIpcServer : IDisposable
                         var eff = (KeyboardEffect)effectCode;
                         KeyboardColor clr = (eff == KeyboardEffect.Wave || eff == KeyboardEffect.Neon) ? KeyboardColor.Random : _wmiClient.Keyboard.LastColor;
                         bool ok = _wmiClient.Keyboard.SetBacklight(eff, curBrightness, clr);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid effect value" };
 
@@ -355,7 +363,7 @@ public class AeroccIpcServer : IDisposable
                                 (KeyboardColor)clr,
                                 spd,
                                 dir);
-                            return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                            return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                         }
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid BacklightFull payload format" };
@@ -371,7 +379,7 @@ public class AeroccIpcServer : IDisposable
                         {
                             byte br = parts.Length > 3 && byte.TryParse(parts[3], out byte customBr) ? customBr : (byte)100;
                             bool ok = _wmiClient.Keyboard.SetCustomColor(r, g, b, br);
-                            return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                            return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                         }
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid RGB payload format (expected 'R,G,B' or 'R,G,B,Brightness')" };
@@ -380,9 +388,27 @@ public class AeroccIpcServer : IDisposable
                     if (int.TryParse(request.Payload, out int gpuMode) && Enum.IsDefined(typeof(AEROCC.Core.Gpu.GpuPowerMode), gpuMode))
                     {
                         bool ok = _wmiClient.SetGpuPowerMode((AEROCC.Core.Gpu.GpuPowerMode)gpuMode);
-                        return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                        return new IpcResponse
+                        {
+                            Success = ok,
+                            ErrorMessage = ok ? null : "Не удалось переключить режим GPU (в режиме dGPU Only или при подключённом к RTX мониторе отключение видеокарты запрещено).",
+                            Status = ok ? GetFreshStatus() : _getStatusFunc()
+                        };
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid GPU power mode value" };
+
+                case IpcConstants.CmdSetMuxMode:
+                    if (byte.TryParse(request.Payload, out byte muxMode) && muxMode <= 2)
+                    {
+                        bool ok = _wmiClient.SetDisplayMode(muxMode);
+                        return new IpcResponse
+                        {
+                            Success = ok,
+                            ErrorMessage = ok ? null : "Не удалось записать режим MUX (SetPEG2orSG2) в BIOS.",
+                            Status = ok ? GetFreshStatus() : _getStatusFunc()
+                        };
+                    }
+                    return new IpcResponse { Success = false, ErrorMessage = "Invalid MUX mode value (expected 0=Dynamic, 1=Discrete, 2=MsHybrid)" };
 
                 case IpcConstants.CmdSetApuPower:
                     if (!string.IsNullOrEmpty(request.Payload))
@@ -394,10 +420,16 @@ public class AeroccIpcServer : IDisposable
                             double.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out double spl))
                         {
                             bool ok = _wmiClient.SetApuPower(fPpt, sPpt, spl);
-                            return new IpcResponse { Success = ok, Status = _getStatusFunc() };
+                            return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
                         }
                     }
                     return new IpcResponse { Success = false, ErrorMessage = "Invalid ApuPower payload format (expected 'fPPT,sPPT,SPL')" };
+
+                case IpcConstants.CmdClearApuPower:
+                {
+                    bool ok = _wmiClient.ResetApuPowerToDefault();
+                    return new IpcResponse { Success = ok, Status = ok ? GetFreshStatus() : _getStatusFunc() };
+                }
 
                 case IpcConstants.CmdPing:
                     return new IpcResponse { Success = true };

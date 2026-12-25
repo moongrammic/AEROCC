@@ -111,5 +111,11 @@ public class AeroccIpcClient
         SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetCustomRgb, Payload = $"{r},{g},{b},{brightness}" }, ct: ct);
 
     public Task<IpcResponse> SetGpuPowerModeAsync(AEROCC.Core.Gpu.GpuPowerMode mode, CancellationToken ct = default) =>
-        SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetGpuPowerMode, Payload = ((int)mode).ToString() }, ct: ct);
+        SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetGpuPowerMode, Payload = ((int)mode).ToString() }, timeoutMs: 22000, ct: ct);
+
+    public Task<IpcResponse> SetMuxModeAsync(byte mode, CancellationToken ct = default) =>
+        SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdSetMuxMode, Payload = mode.ToString() }, ct: ct);
+
+    public Task<IpcResponse> ClearApuPowerAsync(CancellationToken ct = default) =>
+        SendCommandAsync(new IpcMessage { Command = IpcConstants.CmdClearApuPower }, ct: ct);
 }

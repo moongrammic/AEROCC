@@ -1,11 +1,14 @@
 using AEROCC.Core.Models;
 using HidSharp;
+using Microsoft.Win32;
 
 namespace AEROCC.Core.Hid;
 
 public class GigabyteKeyboardClient
 {
     private const int GigabyteVid = 0x0414;
+    private const string LightingRegPath = @"Software\Microsoft\Lighting";
+    private const string LightingDevicesRegPath = @"Software\Microsoft\Lighting\Devices";
     private HidDevice? _keyboardDevice;
 
     private KeyboardEffect _lastEffect = KeyboardEffect.Static;
@@ -13,6 +16,7 @@ public class GigabyteKeyboardClient
     private byte _lastSpeed = 5;
     private byte _lastDirection = 1;
     private byte _lastBrightness = 100;
+    private (byte R, byte G, byte B)? _lastCustomRgb;
 
     private readonly object _lock = new();
 
@@ -20,6 +24,132 @@ public class GigabyteKeyboardClient
     public byte LastBrightness => _lastBrightness;
     public KeyboardEffect LastEffect => _lastEffect;
     public KeyboardColor LastColor => _lastColor;
+    public (byte R, byte G, byte B)? LastCustomRgb => _lastCustomRgb;
+
+    /// <summary>
+    /// Detects whether Windows 11 Dynamic Lighting (HID LampArray on MI_04) is actively
+    /// enabled for this Gigabyte keyboard, which overrides vendor HID backlight effects on MI_03.
+    /// </summary>
+    public static bool IsWindowsDynamicLightingBlocking()
+    {
+        try
+        {
+            using var rootKey = Registry.CurrentUser.OpenSubKey(LightingRegPath, writable: false);
+            if (rootKey == null) return false;
+
+            int globalEnabled = Convert.ToInt32(rootKey.GetValue("AmbientLightingEnabled", 0));
+            if (globalEnabled == 0) return false;
+
+            using var devicesKey = Registry.CurrentUser.OpenSubKey(LightingDevicesRegPath, writable: false);
+            if (devicesKey == null) return false;
+
+            foreach (string subName in devicesKey.GetSubKeyNames())
+            {
+                if (!subName.Contains("VID_0414", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                using var devKey = devicesKey.OpenSubKey(subName, writable: false);
+                if (devKey != null)
+                {
+                    int devEnabled = Convert.ToInt32(devKey.GetValue("AmbientLightingEnabled", 1));
+                    if (devEnabled != 0)
+                        return true;
+                }
+            }
+        }
+        catch
+        {
+            // Registry check is best-effort (e.g. returns false in Session 0)
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Disables Windows 11 Dynamic Lighting for the Gigabyte keyboard device in HKCU
+    /// and attempts to switch its HID LampArray interface back to AutonomousMode = 1.
+    /// </summary>
+    public static bool DisableWindowsDynamicLightingForKeyboard()
+    {
+        bool changed = false;
+        try
+        {
+            using var devicesKey = Registry.CurrentUser.OpenSubKey(LightingDevicesRegPath, writable: true);
+            if (devicesKey != null)
+            {
+                foreach (string subName in devicesKey.GetSubKeyNames())
+                {
+                    if (!subName.Contains("VID_0414", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    using var devKey = devicesKey.OpenSubKey(subName, writable: true);
+                    if (devKey != null)
+                    {
+                        devKey.SetValue("AmbientLightingEnabled", 0, RegistryValueKind.DWord);
+                        changed = true;
+                    }
+                }
+            }
+
+            if (!changed)
+            {
+                using var rootKey = Registry.CurrentUser.OpenSubKey(LightingRegPath, writable: true);
+                if (rootKey != null)
+                {
+                    rootKey.SetValue("AmbientLightingEnabled", 0, RegistryValueKind.DWord);
+                    changed = true;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore registry permission errors
+        }
+
+        bool autonomousOk = TrySetLampArrayAutonomousMode(true);
+        return changed || autonomousOk;
+    }
+
+    /// <summary>
+    /// Best-effort HID LampArray Control Report (UsagePage 0x0059, Report ID 0x06) to restore
+    /// keyboard firmware autonomous control when Windows Dynamic Lighting is disabled.
+    /// </summary>
+    public static bool TrySetLampArrayAutonomousMode(bool autonomous = true)
+    {
+        try
+        {
+            var devices = DeviceList.Local.GetHidDevices(GigabyteVid);
+            foreach (var dev in devices)
+            {
+                try
+                {
+                    if (!dev.DevicePath.Contains("mi_04", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (dev.TryOpen(out var stream))
+                    {
+                        using (stream)
+                        {
+                            // Standard HID LampArray Control Report: Report ID = 0x06, AutonomousMode = 0/1
+                            byte[] report = [0x06, (byte)(autonomous ? 1 : 0)];
+                            stream.SetFeature(report);
+                            return true;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Device may be exclusively held by Windows LampArray service while enabled
+                }
+            }
+        }
+        catch
+        {
+            // Ignore enumeration errors
+        }
+
+        return false;
+    }
 
     public bool Initialize()
     {
@@ -211,6 +341,11 @@ public class GigabyteKeyboardClient
 
     public bool SetBrightness(byte brightnessPercent)
     {
+        if (_lastEffect == KeyboardEffect.Custom && _lastCustomRgb is { } rgb)
+        {
+            return SetCustomColor(rgb.R, rgb.G, rgb.B, brightnessPercent);
+        }
+
         return SetBacklight(_lastEffect, brightnessPercent, _lastColor, _lastSpeed, _lastDirection);
     }
 
@@ -220,6 +355,7 @@ public class GigabyteKeyboardClient
         {
             _lastBrightness = brightnessPercent;
             _lastEffect = KeyboardEffect.Custom;
+            _lastCustomRgb = (r, g, b);
 
             if (!TryOpenStream(out var stream) || stream == null) return false;
 

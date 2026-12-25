@@ -114,8 +114,8 @@
                                 <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="11" Foreground="#00E676" Margin="0,0,4,0" />
                                 <TextBlock Text="GPU" FontSize="10.5" FontWeight="SemiBold" Foreground="#A0FFFFFF" />
                             </StackPanel>
-                            <TextBlock x:Name="GpuTempBig" Text="44 °C" FontSize="16" FontWeight="Bold" Foreground="#00E676" />
-                            <TextBlock x:Name="GpuStateText" Text="Active • 32W" FontSize="9" Foreground="#70FFFFFF" Margin="0,2,0,0" />
+                            <TextBlock x:Name="GpuTempBig" Text="--" FontSize="16" FontWeight="Bold" Foreground="#00E676" />
+                            <TextBlock x:Name="GpuStateText" Text="—" FontSize="9" Foreground="#70FFFFFF" Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
 
@@ -287,10 +287,17 @@
                                     ValueChanged="SplSlider_ValueChanged" />
                         </StackPanel>
 
-                        <Button Grid.Row="0" Grid.Column="1" Click="ApplySpl_Click"
-                                Background="#00D4FF" BorderThickness="0" Padding="12,6" Cursor="Hand" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="Применить" FontSize="11" FontWeight="Bold" Foreground="#FF0A1C25" />
-                        </Button>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <Button Click="ApplySpl_Click"
+                                    Background="#00D4FF" BorderThickness="0" Padding="10,6" Cursor="Hand" Margin="0,0,6,0">
+                                <TextBlock Text="Применить" FontSize="11" FontWeight="Bold" Foreground="#FF0A1C25" />
+                            </Button>
+                            <Button x:Name="BtnApuReset" Click="ResetApu_Click"
+                                    Background="#22FFFFFF" BorderThickness="1" BorderBrush="#35FFFFFF" Padding="8,6" Cursor="Hand"
+                                    ToolTip="Сбросить пользовательские лимиты APU и вернуть управление в EC/BIOS">
+                                <TextBlock Text="Сброс" FontSize="11" FontWeight="SemiBold" Foreground="#E0FFFFFF" />
+                            </Button>
+                        </StackPanel>
 
                         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" x:Name="ApuStatusHintText"
                                    Text="Автоматический расчёт: SPL = 45W, sPPT = 54W, fPPT = 65W (ACPI SetApuPower)"

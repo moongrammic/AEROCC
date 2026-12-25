@@ -107,7 +107,7 @@ public class GigabyteWmiClient : IDisposable
         if (_keyboard.SetWinLock(locked)) return true;
 
         // 2. Fallback to WMI
-        return InvokeSetMethod("SetWinKeyLockStatus", ("Data", (ushort)(locked ? 0 : 1)));
+        return InvokeSetMethod("SetWinKeyLockStatus", ("Data", (byte)(locked ? 0 : 1)));
     }
 
     public bool? GetFnKeyLock()
@@ -127,7 +127,48 @@ public class GigabyteWmiClient : IDisposable
         if (_keyboard.SetFnLock(locked)) return true;
 
         // 2. Fallback to WMI
-        return InvokeSetMethod("SetFnKeyLockStatus", ("Data", (ushort)(locked ? 0 : 1)));
+        return InvokeSetMethod("SetFnKeyLockStatus", ("Data", (byte)(locked ? 0 : 1)));
+    }
+
+    /// <summary>
+    /// Detects the currently active discrete EC fan profile from WMI flags.
+    /// </summary>
+    public FanProfile? DetectCurrentFanProfile()
+    {
+        try
+        {
+            var autoRaw = InvokeGetMethod("GetAutoFanStatus");
+            var fixedRaw = InvokeGetMethod("GetFixedFanStatus");
+            var stepRaw = InvokeGetMethod("GetStepFanStatus");
+            var nvRaw = InvokeGetMethod("getNvThermalTarget");
+
+            if (autoRaw == null || fixedRaw == null || stepRaw == null)
+                return null;
+
+            int autoFan = Convert.ToInt32(autoRaw);
+            int fixedFan = Convert.ToInt32(fixedRaw);
+            int stepFan = Convert.ToInt32(stepRaw);
+            int nvThermal = nvRaw != null ? Convert.ToInt32(nvRaw) : 0;
+
+            if (fixedFan != 0 || stepFan != 0) return FanProfile.Turbo;
+            if (autoFan != 0) return FanProfile.Game;
+            if (nvThermal != 0) return FanProfile.Eco;
+            return FanProfile.Normal;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public (double FPptWatts, double SPptWatts, double SplWatts)? GetPersistedApuLimitsWatts()
+    {
+        lock (_apuLimitLock)
+        {
+            if (_persistedApuLimits is not { } apu)
+                return null;
+            return (Math.Round(apu.FPptMw / 1000.0, 1), Math.Round(apu.SPptMw / 1000.0, 1), Math.Round(apu.SplMw / 1000.0, 1));
+        }
     }
 
     public HardwareStatus GetHardwareStatus()
@@ -139,6 +180,8 @@ public class GigabyteWmiClient : IDisposable
         var blStatus = _keyboard.GetBacklightStatus();
         var gpuTelemetry = SafeRead(_gpu.GetTelemetry);
         var energyTelemetry = SafeRead(PowerManager.GetEnergyTelemetry);
+        var detectedProfile = SafeRead(DetectCurrentFanProfile);
+        var persistedApu = GetPersistedApuLimitsWatts();
         var thermalSampledAt = DateTimeOffset.UtcNow;
 
         return new HardwareStatus
@@ -151,6 +194,11 @@ public class GigabyteWmiClient : IDisposable
             BatteryPolicy = SafeRead(GetBatteryChargePolicy),
             WinKeyLocked = GetWinKeyLock(),
             FnKeyLocked = GetFnKeyLock(),
+            ActiveFanProfile = detectedProfile ?? FanProfile.Normal,
+            DetectedEcFanProfile = detectedProfile,
+            CustomApuFPptWatts = persistedApu?.FPptWatts,
+            CustomApuSPptWatts = persistedApu?.SPptWatts,
+            CustomApuSplWatts = persistedApu?.SplWatts,
             DisplayRefreshRate = primaryDisp?.CurrentFrequency ?? 0,
             DisplayResolution = primaryDisp != null ? $"{primaryDisp.CurrentWidth}x{primaryDisp.CurrentHeight}" : null,
             AvailableRefreshRates = primaryDisp?.AvailableFrequencies ?? new List<int>(),
@@ -185,20 +233,20 @@ public class GigabyteWmiClient : IDisposable
             throw new ArgumentException("Battery limit must be 60, 80, or 100 percent.", nameof(limitPercent));
         }
 
-        bool modeOk = InvokeSetMethod("SetChargeMode", ("Data", (ushort)1));
+        bool modeOk = InvokeSetMethod("SetChargeMode", ("Data", (byte)1));
 
         bool policyOk;
         bool stopOk;
 
         if (limitPercent == 100)
         {
-            policyOk = InvokeSetMethod("SetChargePolicy", ("Data", (ushort)0));
-            stopOk = InvokeSetMethod("SetChargeStop", ("Data", (ushort)100));
+            policyOk = InvokeSetMethod("SetChargePolicy", ("Data", (byte)0));
+            stopOk = InvokeSetMethod("SetChargeStop", ("Data", (byte)100));
         }
         else
         {
-            policyOk = InvokeSetMethod("SetChargePolicy", ("Data", (ushort)4));
-            stopOk = InvokeSetMethod("SetChargeStop", ("Data", (ushort)limitPercent));
+            policyOk = InvokeSetMethod("SetChargePolicy", ("Data", (byte)4));
+            stopOk = InvokeSetMethod("SetChargeStop", ("Data", (byte)limitPercent));
         }
 
         if (!modeOk || !policyOk || !stopOk)
@@ -521,11 +569,22 @@ public class GigabyteWmiClient : IDisposable
         }
     }
 
+    /// <summary>
+    /// Clears persisted custom APU limits and re-triggers ACPI fan mode notify (0xED)
+    /// so the EC/BIOS restores native thermal &amp; power tables for the active profile.
+    /// </summary>
+    public bool ResetApuPowerToDefault()
+    {
+        ClearCustomApuLimits();
+        var current = DetectCurrentFanProfile() ?? FanProfile.Normal;
+        return SetFanProfile(current);
+    }
+
     private static uint WattsToMilliwatts(double watts) =>
         (uint)Math.Clamp(Math.Round(watts * 1000.0), 5000, 150000);
 
     public bool SetKeyboardBacklight(bool enabled) =>
-        InvokeSetMethod("SetKeyBoardBackLight", ("Data", (ushort)(enabled ? 1 : 0)));
+        InvokeSetMethod("SetKeyBoardBackLight", ("Data", (byte)(enabled ? 1 : 0)));
 
     public int GetAiPowerCtlCapability()
     {
@@ -539,35 +598,241 @@ public class GigabyteWmiClient : IDisposable
         return raw != null ? Convert.ToInt32(raw) : 0;
     }
 
+    public string? GetMuxModeName()
+    {
+        var raw = InvokeGetMethod("GetPEG2orSG2");
+        if (raw == null) return null;
+        return Convert.ToInt32(raw) switch
+        {
+            1 => "Discrete",
+            2 => "MsHybrid",
+            _ => "Dynamic"
+        };
+    }
+
+    public bool IsDiscreteOnlyMux()
+    {
+        var raw = InvokeGetMethod("GetPEG2orSG2");
+        return raw != null && Convert.ToInt32(raw) == 1;
+    }
+
     public bool SetDisplayMode(byte mode) =>
         InvokeSetMethod("SetPEG2orSG2", ("Data", mode));
 
-    public byte GetNvPowerOperationStatus()
+    public byte GetNvPowerOperationStatus() => 0;
+
+    private readonly object _gpuPowerLock = new();
+    private DateTime _lastAutoGpuSwitchUtc = DateTime.MinValue;
+    private DateTime? _lastNvPowerTurnOnUtc;
+    private DateTime? _lastNvPowerTurnOffUtc;
+    private const int NvPowerToleranceMs = 12000;
+
+    private void WaitForNvPowerTolerance(bool turnOn)
     {
-        var raw = InvokeGetMethod("GetNvPowerConfigOperationStatus");
-        return raw != null ? Convert.ToByte(raw) : (byte)0;
+        // Match Gigabyte PowerGear NvPowerTimestampManager: BIOS/EC rejects back-to-back
+        // SetNvPowerConfig(3 <-> 4) transitions within ~12 seconds.
+        DateTime? oppositeTimestamp = turnOn ? _lastNvPowerTurnOffUtc : _lastNvPowerTurnOnUtc;
+        if (oppositeTimestamp.HasValue)
+        {
+            double elapsedMs = (DateTime.UtcNow - oppositeTimestamp.Value).TotalMilliseconds;
+            if (elapsedMs < NvPowerToleranceMs)
+            {
+                int waitMs = (int)Math.Ceiling(NvPowerToleranceMs - elapsedMs);
+                LogDebug($"[GPU Power] Waiting {waitMs}ms for EC SetNvPowerConfig cooldown before {(turnOn ? "TurnOn" : "TurnOff")}...");
+                Thread.Sleep(waitMs);
+            }
+        }
     }
 
-    public bool SetNvPower(bool turnOn) =>
-        InvokeSetMethod("SetNvPowerConfig", ("Data", (ushort)(turnOn ? 4 : 3)));
-
-    public bool SetGpuPowerMode(GpuPowerMode mode)
+    public bool SetNvPower(bool turnOn)
     {
-        if (mode == GpuPowerMode.Eco)
+        bool ok = InvokeSetMethod("SetNvPowerConfig", ("Data", (byte)(turnOn ? 4 : 3)));
+        if (ok)
         {
-            _gpu.ShutdownNvml();
+            if (turnOn)
+                _lastNvPowerTurnOnUtc = DateTime.UtcNow;
+            else
+                _lastNvPowerTurnOffUtc = DateTime.UtcNow;
+        }
+        return ok;
+    }
+
+    private bool TryPowerOffDgpuCore()
+    {
+        // Hard safety guard: never power off dGPU if NVIDIA is driving the internal panel (dGPU Only)
+        // or an external HDMI/USB-C monitor.
+        if (_gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true))
+        {
+            LogDebug("[GPU Safety] Blocked dGPU power-off: NVIDIA is currently driving an active display.");
+            return false;
         }
 
-        bool success = SetNvPower(mode != GpuPowerMode.Eco);
-        GpuManager.TriggerPnpRescan();
-
-        // Do not persist Eco if ACPI refused RTD3 power-off (e.g. a 3D app holds dGPU active)
-        if (success || mode != GpuPowerMode.Eco)
+        var (alreadyPresent, _, _) = _gpu.CheckNvidiaDgpuState();
+        if (!alreadyPresent)
         {
-            _gpu.SavePersistedMode(mode);
+            return true;
+        }
+
+        WaitForNvPowerTolerance(turnOn: false);
+        _gpu.ShutdownNvml();
+
+        bool offWrite = SetNvPower(false);
+        if (!offWrite)
+        {
+            LogDebug("[GPU Eco] WMI SetNvPowerConfig(3) failed.");
+            return false;
+        }
+
+        Thread.Sleep(1000);
+        GpuManager.ScanPnpDevicesSync(3000);
+
+        var (stillPresent, state, _) = _gpu.CheckNvidiaDgpuState();
+        if (stillPresent && state == GpuPowerState.Active)
+        {
+            // Retry once (matching Gigabyte PowerGear GpuAdapter.HandleTurnOff)
+            LogDebug("[GPU Eco] NVIDIA GPU still active after first power-off; retrying SetNvPowerConfig(3)...");
+            SetNvPower(false);
+            Thread.Sleep(700);
+            GpuManager.ScanPnpDevicesSync(3000);
+            (stillPresent, state, _) = _gpu.CheckNvidiaDgpuState();
+        }
+
+        if (stillPresent && state == GpuPowerState.Active)
+        {
+            LogDebug("[GPU Eco] Verification failed: NVIDIA dGPU is still present and active in D0. Refusing to report Eco.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryPowerOnDgpuCore()
+    {
+        // Match Gigabyte PowerGear GpuAdapter.TurnOn: never invoke SetNvPowerConfig(4)
+        // if the NVIDIA GPU is already present in the PnP tree (BIOS FB0A rejects redundant Data=4 calls).
+        var (alreadyPresent, _, _) = _gpu.CheckNvidiaDgpuState();
+        if (alreadyPresent)
+        {
+            return true;
+        }
+
+        WaitForNvPowerTolerance(turnOn: true);
+        bool success = SetNvPower(true);
+        if (success)
+        {
+            GpuManager.TriggerPnpRescan();
         }
 
         return success;
+    }
+
+    public bool SetGpuPowerMode(GpuPowerMode mode)
+    {
+        lock (_gpuPowerLock)
+        {
+            if (mode == GpuPowerMode.Eco)
+            {
+                if (!TryPowerOffDgpuCore())
+                {
+                    return false;
+                }
+
+                _gpu.SavePersistedMode(GpuPowerMode.Eco);
+                _lastAutoGpuSwitchUtc = DateTime.UtcNow;
+                return true;
+            }
+
+            if (mode == GpuPowerMode.Dynamic)
+            {
+                // Auto mode: Eco (dGPU off) on Battery when safe, Hybrid/Optimus (dGPU on) on AC or when external display is on NVIDIA.
+                bool isOnBattery = PowerManager.GetPowerInfo().LineStatus == PowerLineStatus.Offline;
+                bool nvidiaHasDisplay = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true);
+
+                bool ok = (isOnBattery && !nvidiaHasDisplay)
+                    ? TryPowerOffDgpuCore()
+                    : TryPowerOnDgpuCore();
+
+                if (ok)
+                {
+                    _gpu.SavePersistedMode(GpuPowerMode.Dynamic);
+                    _lastAutoGpuSwitchUtc = DateTime.UtcNow;
+                }
+
+                return ok;
+            }
+
+            // Performance = Hybrid (Optimus) always available regardless of AC/Battery
+            bool turnedOn = TryPowerOnDgpuCore();
+            if (turnedOn)
+            {
+                _gpu.SavePersistedMode(mode);
+                _lastAutoGpuSwitchUtc = DateTime.UtcNow;
+            }
+
+            return turnedOn;
+        }
+    }
+
+    /// <summary>
+    /// Evaluates Auto (Dynamic) GPU policy against current AC/Battery state.
+    /// Returns true if a hardware dGPU power transition was performed.
+    /// </summary>
+    public bool EvaluateAutoGpuPowerMode(bool bypassCooldown = false)
+    {
+        if (_gpu.CurrentPowerMode != GpuPowerMode.Dynamic)
+        {
+            return false;
+        }
+
+        if (!bypassCooldown && (DateTime.UtcNow - _lastAutoGpuSwitchUtc).TotalSeconds < 12)
+        {
+            return false;
+        }
+
+        if (!Monitor.TryEnter(_gpuPowerLock))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (_gpu.CurrentPowerMode != GpuPowerMode.Dynamic)
+            {
+                return false;
+            }
+
+            var lineStatus = PowerManager.GetPowerInfo().LineStatus;
+            if (lineStatus == PowerLineStatus.Unknown)
+            {
+                return false;
+            }
+
+            bool isOnBattery = lineStatus == PowerLineStatus.Offline;
+            bool nvidiaHasDisplay = _gpu.CheckNvidiaHasAnyDisplay(forceRefresh: true);
+            var (isPresent, _, _) = _gpu.CheckNvidiaDgpuState();
+
+            if (isOnBattery && !nvidiaHasDisplay && isPresent)
+            {
+                LogDebug("[GPU Auto] Battery detected -> powering off RTX (Eco).");
+                bool ok = TryPowerOffDgpuCore();
+                _lastAutoGpuSwitchUtc = DateTime.UtcNow;
+                return ok;
+            }
+
+            if ((!isOnBattery || nvidiaHasDisplay) && !isPresent)
+            {
+                LogDebug("[GPU Auto] AC power or external NVIDIA display detected -> powering on RTX (Hybrid).");
+                bool ok = TryPowerOnDgpuCore();
+                _lastAutoGpuSwitchUtc = DateTime.UtcNow;
+                return ok;
+            }
+
+            return false;
+        }
+        finally
+        {
+            Monitor.Exit(_gpuPowerLock);
+        }
     }
 
     private ManagementScope? _cachedScope;
@@ -788,12 +1053,13 @@ public class GigabyteWmiClient : IDisposable
     {
         string[] methodsToTest =
         [
-            "getCpuTemp", "getRpm1", "getRpm2", "getRpm3", "getRpm4",
+            "getCpuTemp", "getCpuTemp2", "getRpm1", "getRpm2",
             "GetCPUFanDuty", "GetGPUFanDuty", "GetAutoFanStatus", "GetFixedFanStatus", "GetFixedFanSpeed",
-            "GetChargeStop", "GetChargePolicy", "GetBatteryHealth", "GetBatteryNCM",
-            "getWinKeyLockStatus", "getFnKeyLockStatus", "getTouchPadStatus",
-            "getPostAnimate", "getHddLightDisplay", "getBatteryLightDisplay", "getPwrLightDisplay",
-            "getAiPowerCtlCapability", "GetPEG2orSG2", "getSecondDisplay", "getPdChargeInStatus", "GetNvPowerConfigOperationStatus"
+            "GetStepFanStatus", "GetFanAdjustStatus", "getNvThermalTarget",
+            "GetChargeMode", "GetChargeStop", "GetChargePolicy", "GetBatteryHealth", "GetBatteryNCM", "GetSystemPowerLoad",
+            "getWinKeyLockStatus", "getFnKeyLockStatus", "getMuteStatus", "getLidStatus", "getKeyBoardBackLight",
+            "getBatteryLightDisplay", "getPwrLightDisplay",
+            "getAiPowerCtlCapability", "GetPEG2orSG2", "getSecondDisplay", "getPdChargeInStatus"
         ];
 
         var results = new Dictionary<string, object?>();

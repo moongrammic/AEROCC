@@ -836,8 +836,8 @@ static async Task TestGpuControlAsync(GigabyteWmiClient client, AEROCC.Core.Ipc.
     Console.WriteLine($"  [WMI ACPI] GetNvPowerConfigOperationStatus: 0x{opStatus:X2}");
 
     Console.WriteLine("\nВыберите действие:");
-    Console.WriteLine(" 1. Режим Dynamic (Optimus - автопереключение по требованию [Рекомендуется])");
-    Console.WriteLine(" 2. Режим Performance (dGPU всегда включена)");
+    Console.WriteLine(" 1. Режим Auto (Eco от батареи / Hybrid Optimus от сети [Рекомендуется])");
+    Console.WriteLine(" 2. Режим Hybrid (NVIDIA Optimus — RTX всегда доступна)");
     Console.WriteLine(" 3. Режим Eco (Отключить dGPU через ACPI для максимальной экономии батареи)");
     Console.WriteLine(" 4. Тест WMI: Включить dGPU (SetNvPowerConfig Data=4)");
     Console.WriteLine(" 5. Тест WMI: Выключить dGPU (SetNvPowerConfig Data=3)");

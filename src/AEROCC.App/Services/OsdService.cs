@@ -121,13 +121,33 @@ public class OsdService
     {
         var (title, desc, color, symbol) = mode switch
         {
-            AEROCC.Core.Gpu.GpuPowerMode.Eco => ("Режим видеокарты", "Eco (Только iGPU / Макс. батарея)", Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
-            AEROCC.Core.Gpu.GpuPowerMode.Dynamic => ("Режим видеокарты", "Dynamic (Optimus / Автопереключение)", Color.FromRgb(0, 180, 255), SymbolRegular.ArrowSync24),
-            AEROCC.Core.Gpu.GpuPowerMode.Performance => ("Режим видеокарты", "Performance (dGPU всегда активна)", Color.FromRgb(255, 120, 0), SymbolRegular.Flash24),
+            AEROCC.Core.Gpu.GpuPowerMode.Dynamic => ("Режим видеокарты", "Auto (Eco от батареи / Optimus от сети)", Color.FromRgb(0, 180, 255), SymbolRegular.ArrowSync24),
+            AEROCC.Core.Gpu.GpuPowerMode.Performance => ("Режим видеокарты", "Hybrid (NVIDIA Optimus)", Color.FromRgb(255, 120, 0), SymbolRegular.Flash24),
+            AEROCC.Core.Gpu.GpuPowerMode.Eco => ("Режим видеокарты", "Eco (Только iGPU / RTX отключена)", Color.FromRgb(46, 229, 157), SymbolRegular.LeafOne24),
             _ => ("Режим видеокарты", mode.ToString(), Color.FromRgb(200, 200, 200), SymbolRegular.DeviceEq24)
         };
 
         PostNotification(title, desc, symbol, color);
+    }
+
+    public void ShowGpuAutoSwitch(bool rtxEnabled)
+    {
+        if (rtxEnabled)
+        {
+            PostNotification(
+                "GPU Auto • От сети",
+                "RTX включена (Hybrid / Optimus)",
+                SymbolRegular.Flash24,
+                Color.FromRgb(0, 180, 255));
+        }
+        else
+        {
+            PostNotification(
+                "GPU Auto • От батареи",
+                "RTX отключена (Режим Eco / iGPU)",
+                SymbolRegular.LeafOne24,
+                Color.FromRgb(46, 229, 157));
+        }
     }
 
     public void ShowTouchpad(bool enabled)

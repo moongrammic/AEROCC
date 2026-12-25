@@ -35,6 +35,7 @@ public partial class ThermalMonitorWindow : Window
     private int _minCpu = int.MaxValue;
     private int _maxCpu = int.MinValue;
     private bool _isLoaded = false;
+    private bool _isInitializing = true;
 
     public ThermalMonitorWindow()
     {
@@ -47,8 +48,53 @@ public partial class ThermalMonitorWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        _isInitializing = true;
+        RestoreActiveApuUi();
+        _isInitializing = false;
+
         _isLoaded = true;
         UpdateMetrics(_monitor.LatestStatus);
+    }
+
+    private void RestoreActiveApuUi()
+    {
+        var limits = _monitor.CustomApuLimits;
+        if (limits is null &&
+            _monitor.LatestStatus.CustomApuFPptWatts is double fp &&
+            _monitor.LatestStatus.CustomApuSPptWatts is double sp &&
+            _monitor.LatestStatus.CustomApuSplWatts is double sl)
+        {
+            limits = (fp, sp, sl);
+        }
+
+        if (limits is { } active)
+        {
+            double spl = Math.Clamp(Math.Round(active.SplWatts), SplSlider.Minimum, SplSlider.Maximum);
+            SplSlider.Value = spl;
+            if (SplValText != null) SplValText.Text = $"{spl} Вт";
+
+            if (Math.Abs(active.SplWatts - 28) < 0.5 && Math.Abs(active.FPptWatts - 45) < 0.5)
+                SetActivePresetButton(BtnApuEco);
+            else if (Math.Abs(active.SplWatts - 45) < 0.5 && Math.Abs(active.FPptWatts - 65) < 0.5)
+                SetActivePresetButton(BtnApuBalanced);
+            else if (Math.Abs(active.SplWatts - 65) < 0.5 && Math.Abs(active.FPptWatts - 85) < 0.5)
+                SetActivePresetButton(BtnApuTurbo);
+            else
+                SetActivePresetButton(null);
+
+            if (ApuStatusHintText != null)
+            {
+                ApuStatusHintText.Text = $"Активен лимит: SPL = {active.SplWatts:F0}W, sPPT = {active.SPptWatts:F0}W, fPPT = {active.FPptWatts:F0}W ✓";
+            }
+        }
+        else
+        {
+            SetActivePresetButton(null);
+            if (ApuStatusHintText != null)
+            {
+                ApuStatusHintText.Text = "Режим: Авто (управление EC/BIOS по умолчанию)";
+            }
+        }
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -211,6 +257,12 @@ public partial class ThermalMonitorWindow : Window
 
     private void RecordHistory(DateTimeOffset timestamp, int? cpu, int? gpu, double? gpuWatts, double? totalWatts)
     {
+        // Deduplicate repeated GUI polls of the same underlying service sample timestamp
+        if (_history.Count > 0 && _history[^1].Timestamp == timestamp)
+        {
+            return;
+        }
+
         _history.Add(new TelemetrySample(timestamp, cpu, gpu, gpuWatts, totalWatts));
         if (_history.Count > MaxHistorySamples) _history.RemoveAt(0);
     }
@@ -314,11 +366,11 @@ public partial class ThermalMonitorWindow : Window
             double spl = Math.Round(SplSlider.Value);
             SplValText.Text = $"{spl} Вт";
 
-            double sppt = spl + 10;
-            double fppt = spl + 20;
-            if (ApuStatusHintText != null)
+            if (!_isInitializing && ApuStatusHintText != null)
             {
-                ApuStatusHintText.Text = $"Расчёт: SPL = {spl}W, sPPT = {sppt}W, fPPT = {fppt}W (ACPI SetApuPower)";
+                double sppt = spl + 10;
+                double fppt = spl + 20;
+                ApuStatusHintText.Text = $"Расчёт: SPL = {spl}W, sPPT = {sppt}W, fPPT = {fppt}W (нажмите Применить)";
             }
         }
     }
@@ -330,48 +382,81 @@ public partial class ThermalMonitorWindow : Window
         double fppt = spl + 20;
 
         bool ok = await _monitor.SetApuPowerAsync(fppt, sppt, spl);
+        if (ok) SetActivePresetButton(null);
         if (ApuStatusHintText != null)
         {
             ApuStatusHintText.Text = ok
-                ? $"Успешно применено в ACPI BIOS: SPL = {spl}W ✓"
+                ? $"Успешно применено в ACPI BIOS: SPL = {spl}W, sPPT = {sppt}W, fPPT = {fppt}W ✓"
                 : "Ошибка отправки в WMI";
+        }
+    }
+
+    private async void ResetApu_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = await _monitor.ClearApuPowerAsync();
+        if (ok)
+        {
+            SetActivePresetButton(null);
+            _isInitializing = true;
+            SplSlider.Value = 45;
+            if (SplValText != null) SplValText.Text = "45 Вт";
+            _isInitializing = false;
+        }
+
+        if (ApuStatusHintText != null)
+        {
+            ApuStatusHintText.Text = ok
+                ? "Сброшено в режим Авто (EC/BIOS по умолчанию) ✓"
+                : "Ошибка сброса лимитов APU";
         }
     }
 
     private async void BtnApuEco_Click(object sender, RoutedEventArgs e)
     {
-        SetActivePresetButton(BtnApuEco);
+        _isInitializing = true;
         SplSlider.Value = 28;
+        if (SplValText != null) SplValText.Text = "28 Вт";
+        _isInitializing = false;
+
         bool ok = await _monitor.SetApuPowerAsync(45, 35, 28);
+        if (ok) SetActivePresetButton(BtnApuEco);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Eco APU (SPL = 28W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok ? "Применен профиль: Eco APU (SPL = 28W, sPPT = 35W, fPPT = 45W) ✓" : "Ошибка ACPI";
         }
     }
 
     private async void BtnApuBalanced_Click(object sender, RoutedEventArgs e)
     {
-        SetActivePresetButton(BtnApuBalanced);
+        _isInitializing = true;
         SplSlider.Value = 45;
+        if (SplValText != null) SplValText.Text = "45 Вт";
+        _isInitializing = false;
+
         bool ok = await _monitor.SetApuPowerAsync(65, 54, 45);
+        if (ok) SetActivePresetButton(BtnApuBalanced);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Баланс APU (SPL = 45W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok ? "Применен профиль: Баланс APU (SPL = 45W, sPPT = 54W, fPPT = 65W) ✓" : "Ошибка ACPI";
         }
     }
 
     private async void BtnApuTurbo_Click(object sender, RoutedEventArgs e)
     {
-        SetActivePresetButton(BtnApuTurbo);
+        _isInitializing = true;
         SplSlider.Value = 65;
+        if (SplValText != null) SplValText.Text = "65 Вт";
+        _isInitializing = false;
+
         bool ok = await _monitor.SetApuPowerAsync(85, 75, 65);
+        if (ok) SetActivePresetButton(BtnApuTurbo);
         if (ApuStatusHintText != null)
         {
-            ApuStatusHintText.Text = ok ? "Применен профиль: Турбо APU (SPL = 65W) ✓" : "Ошибка ACPI";
+            ApuStatusHintText.Text = ok ? "Применен профиль: Турбо APU (SPL = 65W, sPPT = 75W, fPPT = 85W) ✓" : "Ошибка ACPI";
         }
     }
 
-    private void SetActivePresetButton(Button btn)
+    private void SetActivePresetButton(Button? btn)
     {
         if (BtnApuEco != null) BtnApuEco.Tag = btn == BtnApuEco ? "Active" : null;
         if (BtnApuBalanced != null) BtnApuBalanced.Tag = btn == BtnApuBalanced ? "Active" : null;

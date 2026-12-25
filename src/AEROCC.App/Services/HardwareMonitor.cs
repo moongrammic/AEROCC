@@ -22,6 +22,7 @@ public class HardwareMonitor : IDisposable
     private bool? _prevFnLock;
     private int _prevRefreshRate;
     private int _prevBacklight = -1;
+    private AEROCC.Core.Gpu.GpuPowerState _prevGpuPowerState = AEROCC.Core.Gpu.GpuPowerState.Unknown;
     private PowerLineStatus _prevPowerStatus = PowerLineStatus.Unknown;
     private FanProfile _currentFanProfile = FanProfile.Normal;
     private FanProfile? _activeEffectiveEcTier;
@@ -33,6 +34,9 @@ public class HardwareMonitor : IDisposable
 
     public HardwareStatus LatestStatus { get; private set; } = new();
     private (double FPptWatts, double SPptWatts, double SplWatts)? _customApuLimits;
+    private (byte R, byte G, byte B)? _lastCustomRgb;
+    public (double FPptWatts, double SPptWatts, double SplWatts)? CustomApuLimits => _customApuLimits;
+    public (byte R, byte G, byte B)? LastCustomRgb => _lastCustomRgb ?? _directClient.Keyboard.LastCustomRgb;
     public bool IsIpcConnected => _ipcClient.IsServiceAvailable;
     public bool AutoRefreshRateEnabled { get; set; } = false;
     public FanProfile CurrentFanProfile => _currentFanProfile;
@@ -117,6 +121,22 @@ public class HardwareMonitor : IDisposable
 
                 if (status != null)
                 {
+                    // Synchronize initial EC fan profile and persisted APU limits from hardware/service
+                    if (_activeEffectiveEcTier is null && !FanProfileWriteFailed && status.DetectedEcFanProfile is { } detectedTier)
+                    {
+                        _activeEffectiveEcTier = detectedTier;
+                        _currentFanProfile = detectedTier;
+                        EffectiveEcTierChanged?.Invoke(detectedTier);
+                    }
+
+                    if (_customApuLimits is null &&
+                        status.CustomApuFPptWatts is double fp &&
+                        status.CustomApuSPptWatts is double sp &&
+                        status.CustomApuSplWatts is double sl)
+                    {
+                        _customApuLimits = (fp, sp, sl);
+                    }
+
                     if (!status.CpuPowerWatts.HasValue)
                     {
                         try
@@ -179,6 +199,19 @@ public class HardwareMonitor : IDisposable
                         {
                             OsdService.Instance.ShowBacklight(status.BacklightBrightness);
                         }
+
+                        if (status.Gpu != null &&
+                            status.Gpu.PowerMode == AEROCC.Core.Gpu.GpuPowerMode.Dynamic &&
+                            !status.Gpu.IsDisplayOnNvidiaOnly &&
+                            _prevGpuPowerState != AEROCC.Core.Gpu.GpuPowerState.Unknown)
+                        {
+                            bool wasOff = _prevGpuPowerState == AEROCC.Core.Gpu.GpuPowerState.EcoDisabled;
+                            bool isOff = status.Gpu.PowerState == AEROCC.Core.Gpu.GpuPowerState.EcoDisabled;
+                            if (wasOff != isOff)
+                            {
+                                OsdService.Instance.ShowGpuAutoSwitch(!isOff);
+                            }
+                        }
                     }
                     else if (status.FnKeyLocked.HasValue)
                     {
@@ -189,9 +222,17 @@ public class HardwareMonitor : IDisposable
                     _prevFnLock = status.FnKeyLocked;
                     _prevRefreshRate = status.DisplayRefreshRate;
                     _prevBacklight = status.BacklightBrightness;
+                    if (status.Gpu != null && status.Gpu.PowerState != AEROCC.Core.Gpu.GpuPowerState.Unknown)
+                    {
+                        _prevGpuPowerState = status.Gpu.PowerState;
+                    }
 
-                    // Handle Auto-Refresh Rate on AC / Battery change
+                    // Handle Auto-Refresh Rate and Direct-Mode Auto GPU Policy on AC / Battery change
                     var currentPower = PowerManager.GetPowerInfo().LineStatus;
+                    if (!_ipcClient.IsServiceAvailable && _directClient.Gpu.CurrentPowerMode == AEROCC.Core.Gpu.GpuPowerMode.Dynamic)
+                    {
+                        _directClient.EvaluateAutoGpuPowerMode();
+                    }
                     if (AutoRefreshRateEnabled && _prevPowerStatus != PowerLineStatus.Unknown && currentPower != _prevPowerStatus)
                     {
                         int maxHz = status.AvailableRefreshRates.Count > 0 ? status.AvailableRefreshRates.Max() : 165;
@@ -234,15 +275,30 @@ public class HardwareMonitor : IDisposable
 
     public async Task<bool> SetBatteryLimitAsync(int percent)
     {
-        OsdService.Instance.ShowBatteryLimit(percent);
-
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetBatteryLimitAsync(percent);
-            if (resp.Success) return true;
+            if (_ipcClient.IsServiceAvailable)
+            {
+                ok = resp.Success;
+            }
+            else
+            {
+                ok = await Task.Run(() => _directClient.SetBatteryChargeLimit(percent));
+            }
+        }
+        else
+        {
+            ok = await Task.Run(() => _directClient.SetBatteryChargeLimit(percent));
         }
 
-        return _directClient.SetBatteryChargeLimit(percent);
+        if (ok)
+        {
+            OsdService.Instance.ShowBatteryLimit(percent);
+        }
+
+        return ok;
     }
 
     public Task<bool> SetFanProfileAsync(FanProfile profile) => ApplyFanSelectionAsync(profile);
@@ -418,56 +474,76 @@ public class HardwareMonitor : IDisposable
 
     public async Task<bool> SetWinLockAsync(bool locked)
     {
-        _prevWinLock = locked;
-        OsdService.Instance.ShowWinLock(locked);
-
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetWinLockAsync(locked);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.SetWinKeyLock(locked);
+        }
+        else
+        {
+            ok = _directClient.SetWinKeyLock(locked);
         }
 
-        return _directClient.SetWinKeyLock(locked);
+        if (ok)
+        {
+            _prevWinLock = locked;
+            OsdService.Instance.ShowWinLock(locked);
+        }
+
+        return ok;
     }
 
     public async Task<bool> SetFnLockAsync(bool locked)
     {
-        _prevFnLock = locked;
-        OsdService.Instance.ShowFnLock(locked);
-
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetFnLockAsync(locked);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.SetFnKeyLock(locked);
+        }
+        else
+        {
+            ok = _directClient.SetFnKeyLock(locked);
         }
 
-        return _directClient.SetFnKeyLock(locked);
+        if (ok)
+        {
+            _prevFnLock = locked;
+            OsdService.Instance.ShowFnLock(locked);
+        }
+
+        return ok;
     }
 
-    public async Task<bool> SetRefreshRateAsync(int hz)
+    public Task<bool> SetRefreshRateAsync(int hz)
     {
-        _prevRefreshRate = hz;
-        OsdService.Instance.ShowRefreshRate(hz);
-
-        if (_ipcClient.IsServiceAvailable)
+        // Always execute in the interactive desktop session (Session 0 Service has no desktop display)
+        bool ok = DisplayManager.SetRefreshRate(hz);
+        if (ok)
         {
-            var resp = await _ipcClient.SetRefreshRateAsync(hz);
-            if (resp.Success) return true;
+            _prevRefreshRate = hz;
+            OsdService.Instance.ShowRefreshRate(hz);
         }
 
-        return DisplayManager.SetRefreshRate(hz);
+        return Task.FromResult(ok);
     }
 
     public async Task<bool> SetKeyboardBrightnessAsync(byte brightness)
     {
-        _prevBacklight = brightness;
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetBacklightBrightnessAsync(brightness);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.Keyboard.SetBrightness(brightness);
+        }
+        else
+        {
+            ok = _directClient.Keyboard.SetBrightness(brightness);
         }
 
-        return _directClient.Keyboard.SetBrightness(brightness);
+        if (ok) _prevBacklight = brightness;
+        return ok;
     }
 
     public async Task<bool> SetKeyboardColorAsync(KeyboardColor color)
@@ -480,7 +556,7 @@ public class HardwareMonitor : IDisposable
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetBacklightColorAsync(color);
-            if (resp.Success) return true;
+            if (_ipcClient.IsServiceAvailable) return resp.Success;
         }
 
         return _directClient.Keyboard.SetBacklight(effect, curBrightness, color);
@@ -496,7 +572,7 @@ public class HardwareMonitor : IDisposable
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetBacklightFullAsync(effect, curBrightness, clr, speed: 5, direction: 1);
-            if (resp.Success) return true;
+            if (_ipcClient.IsServiceAvailable) return resp.Success;
         }
 
         return _directClient.Keyboard.SetBacklight(effect, curBrightness, clr);
@@ -509,14 +585,19 @@ public class HardwareMonitor : IDisposable
 
     public async Task<bool> SetBacklightFullAsync(KeyboardEffect effect, byte brightness, KeyboardColor color, byte speed, byte direction)
     {
-        _prevBacklight = brightness;
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetBacklightFullAsync(effect, brightness, color, speed, direction);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.Keyboard.SetBacklight(effect, brightness, color, speed, direction);
+        }
+        else
+        {
+            ok = _directClient.Keyboard.SetBacklight(effect, brightness, color, speed, direction);
         }
 
-        return _directClient.Keyboard.SetBacklight(effect, brightness, color, speed, direction);
+        if (ok) _prevBacklight = brightness;
+        return ok;
     }
 
     public async Task<bool> SetApuPowerAsync(double fPptWatts, double sPptWatts, double splWatts)
@@ -525,6 +606,29 @@ public class HardwareMonitor : IDisposable
         if (ok)
         {
             _customApuLimits = (fPptWatts, sPptWatts, splWatts);
+        }
+
+        return ok;
+    }
+
+    public async Task<bool> ClearApuPowerAsync()
+    {
+        bool ok;
+        if (_ipcClient.IsServiceAvailable)
+        {
+            var resp = await _ipcClient.ClearApuPowerAsync();
+            ok = _ipcClient.IsServiceAvailable
+                ? resp.Success
+                : await Task.Run(() => _directClient.ResetApuPowerToDefault());
+        }
+        else
+        {
+            ok = await Task.Run(() => _directClient.ResetApuPowerToDefault());
+        }
+
+        if (ok)
+        {
+            _customApuLimits = null;
         }
 
         return ok;
@@ -540,7 +644,7 @@ public class HardwareMonitor : IDisposable
                 Command = IpcConstants.CmdSetApuPower,
                 Payload = $"{fPptWatts.ToString(culture)},{sPptWatts.ToString(culture)},{splWatts.ToString(culture)}"
             });
-            if (resp.Success) return true;
+            if (_ipcClient.IsServiceAvailable) return resp.Success;
         }
 
         return await Task.Run(() => _directClient.SetApuPower(fPptWatts, sPptWatts, splWatts));
@@ -550,26 +654,45 @@ public class HardwareMonitor : IDisposable
 
     public async Task<bool> SetCustomRgbAsync(byte r, byte g, byte b, byte brightness = 100)
     {
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetCustomRgbAsync(r, g, b, brightness);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.Keyboard.SetCustomColor(r, g, b, brightness);
+        }
+        else
+        {
+            ok = _directClient.Keyboard.SetCustomColor(r, g, b, brightness);
         }
 
-        return _directClient.Keyboard.SetCustomColor(r, g, b, brightness);
+        if (ok)
+        {
+            _lastCustomRgb = (r, g, b);
+            _prevBacklight = brightness;
+        }
+
+        return ok;
     }
 
     public async Task<bool> SetGpuPowerModeAsync(AEROCC.Core.Gpu.GpuPowerMode mode)
     {
-        OsdService.Instance.ShowGpuMode(mode);
-
+        bool ok;
         if (_ipcClient.IsServiceAvailable)
         {
             var resp = await _ipcClient.SetGpuPowerModeAsync(mode);
-            if (resp.Success) return true;
+            ok = _ipcClient.IsServiceAvailable ? resp.Success : _directClient.SetGpuPowerMode(mode);
+        }
+        else
+        {
+            ok = _directClient.SetGpuPowerMode(mode);
         }
 
-        return _directClient.SetGpuPowerMode(mode);
+        if (ok)
+        {
+            OsdService.Instance.ShowGpuMode(mode);
+        }
+
+        return ok;
     }
 
     public async Task<bool> SetEnergySaverAsync(bool enabled)

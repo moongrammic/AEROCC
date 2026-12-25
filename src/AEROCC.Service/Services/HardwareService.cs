@@ -47,7 +47,7 @@ public class HardwareService : IHostedService, IDisposable
         }
 
         // Start IPC Named Pipe Server
-        _ipcServer = new AeroccIpcServer(_wmiClient, () => _latestStatus);
+        _ipcServer = new AeroccIpcServer(_wmiClient, () => _latestStatus, RefreshStatusNow);
         _ipcServer.Start();
         _logger.LogInformation("IPC Server listening on pipe: {PipeName}", IpcConstants.PipeName);
 
@@ -58,6 +58,19 @@ public class HardwareService : IHostedService, IDisposable
         return Task.CompletedTask;
     }
 
+    private HardwareStatus RefreshStatusNow()
+    {
+        try
+        {
+            _latestStatus = _wmiClient.GetHardwareStatus();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Immediate hardware status refresh failed");
+        }
+        return _latestStatus;
+    }
+
     private async Task MonitorLoopAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -65,6 +78,7 @@ public class HardwareService : IHostedService, IDisposable
             try
             {
                 await Task.Delay(1500, ct);
+                _wmiClient.EvaluateAutoGpuPowerMode();
                 _latestStatus = _wmiClient.GetHardwareStatus();
             }
             catch (OperationCanceledException)

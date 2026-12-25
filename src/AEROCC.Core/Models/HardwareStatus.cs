@@ -20,6 +20,16 @@ public record HardwareStatus
 
     // Fan Profile
     public FanProfile ActiveFanProfile { get; init; } = FanProfile.Normal;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FanProfile? DetectedEcFanProfile { get; init; }
+
+    // Custom APU Power Limits (null = EC/BIOS default)
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CustomApuSplWatts { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CustomApuSPptWatts { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CustomApuFPptWatts { get; init; }
 
     // Display Information
     public int DisplayRefreshRate { get; init; }

@@ -6,6 +6,7 @@ using AEROCC.App.Services;
 using AEROCC.Core.Display;
 using AEROCC.Core.Gpu;
 using AEROCC.Core.Helpers;
+using AEROCC.Core.Hid;
 using AEROCC.Core.Hotkeys;
 using AEROCC.Core.Models;
 using System.Windows.Interop;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     private bool _isUpdatingUi = false;
     private bool _isLoaded = false;
     private bool _isExplicitExit = false;
+    private bool _isSwitchingGpuMode = false;
 
     public MainWindow()
     {
@@ -150,11 +152,13 @@ public partial class MainWindow : Window
                         }
                         if (GpuDetailText != null)
                         {
-                            GpuDetailText.Text = "Optimus Спящий (D3)";
+                            GpuDetailText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic
+                                ? "Auto Optimus (RTX спит)"
+                                : "Optimus Спящий (D3)";
                         }
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = "D3cold Спит";
+                            GpuBadgeText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic ? "Auto • Сон" : "Optimus • Сон";
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(0, 180, 255));
                         }
                     }
@@ -167,19 +171,48 @@ public partial class MainWindow : Window
                         }
                         if (GpuDetailText != null)
                         {
-                            GpuDetailText.Text = "Только iGPU (Eco)";
+                            GpuDetailText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic
+                                ? "Auto Eco от батареи (iGPU)"
+                                : "Только iGPU (RTX отключена)";
                         }
                         if (GpuBadgeText != null)
                         {
-                            GpuBadgeText.Text = "Eco Отключена";
+                            GpuBadgeText.Text = status.Gpu.PowerMode == GpuPowerMode.Dynamic ? "Auto • Eco" : "Eco • iGPU";
                             GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 170, 0));
                         }
                     }
 
-                    // Update GPU Mode buttons
-                    if (BtnGpuDynamic != null) BtnGpuDynamic.Tag = status.Gpu.PowerMode == GpuPowerMode.Dynamic ? "Active" : null;
-                    if (BtnGpuEco != null) BtnGpuEco.Tag = status.Gpu.PowerMode == GpuPowerMode.Eco ? "Active" : null;
-                    if (BtnGpuPerformance != null) BtnGpuPerformance.Tag = status.Gpu.PowerMode == GpuPowerMode.Performance ? "Active" : null;
+                    // Ground-truth dGPU Only detection: true when active display is driven exclusively by NVIDIA
+                    bool isDiscreteOnly = status.Gpu.IsDisplayOnNvidiaOnly;
+
+                    if (GpuModeButtonsGrid != null)
+                        GpuModeButtonsGrid.Visibility = isDiscreteOnly ? Visibility.Collapsed : Visibility.Visible;
+
+                    if (DiscreteOnlyPanel != null)
+                        DiscreteOnlyPanel.Visibility = isDiscreteOnly ? Visibility.Visible : Visibility.Collapsed;
+
+                    if (_isSwitchingGpuMode)
+                    {
+                        if (GpuBadgeText != null)
+                        {
+                            GpuBadgeText.Text = "Переключение...";
+                            GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 190, 64));
+                        }
+                    }
+                    else if (isDiscreteOnly)
+                    {
+                        if (GpuBadgeText != null)
+                        {
+                            GpuBadgeText.Text = "dGPU Only";
+                            GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 160, 64));
+                        }
+                    }
+                    else
+                    {
+                        if (BtnGpuDynamic != null) BtnGpuDynamic.Tag = status.Gpu.PowerMode == GpuPowerMode.Dynamic ? "Active" : null;
+                        if (BtnGpuEco != null) BtnGpuEco.Tag = status.Gpu.PowerMode == GpuPowerMode.Eco ? "Active" : null;
+                        if (BtnGpuPerformance != null) BtnGpuPerformance.Tag = status.Gpu.PowerMode == GpuPowerMode.Performance ? "Active" : null;
+                    }
                 }
 
                 var power = PowerManager.GetPowerInfo();
@@ -252,6 +285,13 @@ public partial class MainWindow : Window
                         BacklightSlider.Value = status.BacklightBrightness;
                         if (BacklightPercentText != null) BacklightPercentText.Text = $"{status.BacklightBrightness}%";
                     }
+                }
+
+                if (DynamicLightingBanner != null)
+                {
+                    DynamicLightingBanner.Visibility = GigabyteKeyboardClient.IsWindowsDynamicLightingBlocking()
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
                 }
 
                 UpdateProfileButtonUI(status.ActiveFanProfile);
@@ -371,17 +411,26 @@ public partial class MainWindow : Window
 
             menu.Items.Add(new Separator());
 
-            var gpuDynamic = new System.Windows.Controls.MenuItem { Header = "GPU: Dynamic (Optimus)" };
-            gpuDynamic.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Dynamic));
-            menu.Items.Add(gpuDynamic);
+            bool isDiscreteOnly = _monitor.LatestStatus.Gpu?.IsDisplayOnNvidiaOnly == true;
+            if (isDiscreteOnly)
+            {
+                var discreteInfo = new System.Windows.Controls.MenuItem { Header = "GPU: Дискретная (dGPU Only)", IsEnabled = false };
+                menu.Items.Add(discreteInfo);
+            }
+            else
+            {
+                var gpuDynamic = new System.Windows.Controls.MenuItem { Header = "GPU: Auto (Eco от батареи)" };
+                gpuDynamic.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Dynamic));
+                menu.Items.Add(gpuDynamic);
 
-            var gpuEco = new System.Windows.Controls.MenuItem { Header = "GPU: Eco (Только iGPU)" };
-            gpuEco.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Eco));
-            menu.Items.Add(gpuEco);
+                var gpuPerf = new System.Windows.Controls.MenuItem { Header = "GPU: Hybrid (Optimus)" };
+                gpuPerf.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Performance));
+                menu.Items.Add(gpuPerf);
 
-            var gpuPerf = new System.Windows.Controls.MenuItem { Header = "GPU: dGPU Всегда активна" };
-            gpuPerf.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Performance));
-            menu.Items.Add(gpuPerf);
+                var gpuEco = new System.Windows.Controls.MenuItem { Header = "GPU: Eco (Только iGPU)" };
+                gpuEco.Click += async (s, e) => await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Eco));
+                menu.Items.Add(gpuEco);
+            }
 
             menu.Items.Add(new Separator());
 
@@ -545,7 +594,7 @@ public partial class MainWindow : Window
 
     private void OnWindowDeactivated(object? sender, EventArgs e)
     {
-        if (!_isPinned && !IsMouseOver && !SidecarWindowManager.Instance.IsAnyOpen)
+        if (!_isPinned && !_isSwitchingGpuMode && !IsMouseOver && !SidecarWindowManager.Instance.IsAnyOpen)
         {
             Hide();
         }
@@ -745,20 +794,72 @@ public partial class MainWindow : Window
     // GPU PowerGear
     private async void BtnGpuDynamic_Click(object sender, RoutedEventArgs e)
     {
-        SetGpuButtonActive(BtnGpuDynamic);
-        await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Dynamic));
+        await ApplyGpuModeAsync(GpuPowerMode.Dynamic, BtnGpuDynamic);
     }
 
     private async void BtnGpuEco_Click(object sender, RoutedEventArgs e)
     {
-        SetGpuButtonActive(BtnGpuEco);
-        await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Eco));
+        await ApplyGpuModeAsync(GpuPowerMode.Eco, BtnGpuEco);
     }
 
     private async void BtnGpuPerformance_Click(object sender, RoutedEventArgs e)
     {
-        SetGpuButtonActive(BtnGpuPerformance);
-        await SafeExecute(() => _monitor.SetGpuPowerModeAsync(GpuPowerMode.Performance));
+        await ApplyGpuModeAsync(GpuPowerMode.Performance, BtnGpuPerformance);
+    }
+
+    private async Task ApplyGpuModeAsync(GpuPowerMode mode, System.Windows.Controls.Button? targetBtn)
+    {
+        if (_isSwitchingGpuMode) return;
+
+        _isSwitchingGpuMode = true;
+        if (GpuModeButtonsGrid != null) GpuModeButtonsGrid.IsEnabled = false;
+        if (GpuBadgeText != null)
+        {
+            GpuBadgeText.Text = "Переключение...";
+            GpuBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(255, 190, 64));
+        }
+
+        try
+        {
+            await SafeExecute(async () =>
+            {
+                bool ok = await _monitor.SetGpuPowerModeAsync(mode);
+                if (ok)
+                {
+                    SetGpuButtonActive(targetBtn);
+                }
+                else if (_monitor.LatestStatus.Gpu is { } gpu)
+                {
+                    var currentBtn = gpu.PowerMode switch
+                    {
+                        GpuPowerMode.Dynamic => BtnGpuDynamic,
+                        GpuPowerMode.Eco => BtnGpuEco,
+                        GpuPowerMode.Performance => BtnGpuPerformance,
+                        _ => null
+                    };
+                    SetGpuButtonActive(currentBtn);
+                }
+            });
+        }
+        finally
+        {
+            _isSwitchingGpuMode = false;
+            if (GpuModeButtonsGrid != null) GpuModeButtonsGrid.IsEnabled = true;
+        }
+    }
+
+    private async void DisableDynamicLighting_Click(object sender, RoutedEventArgs e)
+    {
+        GigabyteKeyboardClient.DisableWindowsDynamicLightingForKeyboard();
+        if (DynamicLightingBanner != null)
+        {
+            DynamicLightingBanner.Visibility = GigabyteKeyboardClient.IsWindowsDynamicLightingBlocking()
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        byte targetBr = BacklightSlider != null && BacklightSlider.Value > 0 ? (byte)BacklightSlider.Value : (byte)100;
+        await SafeExecute(() => _monitor.SetKeyboardBrightnessAsync(targetBr));
     }
 
     private void SetGpuButtonActive(System.Windows.Controls.Button? activeBtn)

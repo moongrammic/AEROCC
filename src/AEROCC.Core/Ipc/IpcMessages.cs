@@ -13,6 +13,7 @@ public static class IpcConstants
     public const string CmdSetWinLock = "SetWinLock";
     public const string CmdSetFnLock = "SetFnLock";
     public const string CmdSetApuPower = "SetApuPower";
+    public const string CmdClearApuPower = "ClearApuPower";
     public const string CmdPing = "Ping";
 
     // Display & Keyboard Lighting
@@ -28,6 +29,7 @@ public static class IpcConstants
 
     // GPU Control
     public const string CmdSetGpuPowerMode = "SetGpuPowerMode";
+    public const string CmdSetMuxMode = "SetMuxMode";
 }
 
 public class IpcMessage
